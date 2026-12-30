@@ -21,8 +21,8 @@ importers:
         specifier: ^3.0.112
         version: 3.0.112(zod@3.25.76)
       '@hono/node-server':
-        specifier: ^1.19.0
-        version: 1.19.20(hono@4.13.28)
+        specifier: ^2.1.13
+        version: 2.1.13(hono@4.13.28)
       '@huggingface/transformers':
         specifier: ^4.4.0
         version: 4.4.0(@types/node@22.20.8)
@@ -484,11 +484,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@hono/node-server@1.19.20':
-    resolution: {integrity: sha512-b9Pd/OQ0/jmr0G1ai8plJ2DIYopm+7sKq6c5SVw7prr70dTObLso9lPIstkZuz3FXT4U4bD82bYY6/pwfIUsng==}
-    engines: {node: '>=18.14.1'}
+  '@hono/node-server@2.1.13':
+    resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
+    engines: {node: '>=20'}
     peerDependencies:
-      hono: ^4
+      hono: ^4 || ^5.0.0-0
 
   '@huggingface/jinja@0.5.13':
     resolution: {integrity: sha512-jM17MqFily1iyT/1LD3r5w8/CZiyapVB0+7vOw48PfVtzyKsXStmHE4jVTyDAD05Tqv3un1xrS9ILUU1ugQAYQ==}
@@ -1868,7 +1868,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/node-server@1.19.20(hono@4.13.28)':
+  '@hono/node-server@2.1.13(hono@4.13.28)':
     dependencies:
       hono: 4.13.28
 
