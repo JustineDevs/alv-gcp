@@ -1,48 +1,129 @@
-# Zero-Write-Tax Context: Deterministic Active Vocabulary Induction and Retrieval-Compiled Grammar Decoding for Hallucination-Free Agents
+# ALV-GCP Research Position
 
-## 1. Introduction
+> [!IMPORTANT]
+> ALV-GCP is a systems research preview, not a leaderboard submission. This document separates protocol mechanisms, local deterministic telemetry, exploratory local-model results, and claims that still require official evaluation.
 
-Long-horizon large language model (LLM) agents operating over complex codebases, enterprise workflows, and evolving conversational histories face a fundamental systems bottleneck: the context-faithfulness versus compute-overhead trilemma. As agentic trajectories scale across dozens of turns and millions of tokens, raw context stuffing induces attention degradation (the “lost in the middle” effect) and quadratic prefill latency. Existing retrieval-augmented generation (RAG) and agent-memory frameworks—including Mem0, Graphiti, and GraphRAG—mitigate context bloat by introducing LLM-driven write-path pipelines that invoke auxiliary models to extract atomic facts, resolve entity graphs, or generate rolling summaries.
+## 1. Research Question
 
-LLM-assisted memory creates three production failure modes:
+Can an agent context runtime reduce write-path and prompt overhead while preserving referential grounding without using an LLM to build its memory state?
 
-1. **Compounding write-path tax.** Multiple extraction and deduplication calls per interaction add seconds of ingestion latency and consume tokens before the primary reasoning step begins.
-2. **Probabilistic extraction corruption.** When an auxiliary extractor hallucinates an entity or skips files during graph construction, the corrupted state is persisted as ground truth and poisons downstream reasoning. Repository-scale indexing studies report omissions exceeding 30% in such settings.
-3. **Open-loop generation drift.** Retrieval and decoding remain decoupled. Even when exact identifiers are retrieved into the prompt, unconstrained sampling can fabricate plausible but non-existent file paths, function signatures, or domain IDs, producing 4.2%–15%+ faithfulness errors on technical benchmarks.
+ALV-GCP evaluates that question with four separable mechanisms:
 
-This work introduces **ALV-GCP** (Active Lexical Vocabulary & Grammar-Locked Context Protocol), a zero-LLM-write-path runtime architecture that unifies deterministic structural indexing, training-free runtime vocabulary compression, and retrieval-compiled constrained decoding in a closed-loop execution cycle.
+1. deterministic AST, JSON, and n-gram extraction;
+2. bi-temporal SQLite state with FTS5 and optional local `sqlite-vec` retrieval;
+3. persisted `$S_n` alias admission with append-only prefix serialization; and
+4. retrieval-compiled structured-output/tool constraints plus boundary-safe streaming de-aliasing.
 
-ALV-GCP replaces neural fact extractors with deterministic abstract syntax tree (AST), schema, and statistical n-gram parsers backed by an embedded bi-temporal SQLite store. Instead of expanding prompts with verbose entity descriptions, it induces an append-only active vocabulary and aliases recurring multi-token domain identifiers into compact canonical symbols (`$S1`, `$S2`, …, `$S_n`). These symbols are appended to a frozen prompt prefix to preserve KV-cache reuse across turns. Finally, ALV-GCP closes the generation loop by compiling the retrieved active-symbol subgraph into a context-free grammar (CFG) or strict schema mask at inference time, preventing the model from emitting out-of-vocabulary entity references while streaming de-aliased output back to the environment.
+The protocol does not claim that syntactic grounding proves free-text truth or logical correctness.
 
-### Contributions
+## 2. System Hypothesis
 
-- **Zero-LLM-write-path bi-temporal indexing.** A deterministic ingestion pipeline combines Tree-sitter AST parsing, JSON/schema walking, and SQLite FTS5/recursive-CTE traversal. The write path consumes exactly 0 LLM tokens and avoids probabilistic file/entity omissions.
-- **KV-cache-safe active-vocabulary aliasing.** An append-only `$S_n` macro-aliasing mechanism delivers 25%–55% prompt token compression on closed-weight commercial APIs and local models without modifying tokenizer weights or invalidating prefix caches.
-- **Bidirectional retrieval-compiled constrained decoding.** Active-context retrieval is coupled directly to inference-time grammar compilation (llguidance or strict JSON-schema enums), driving entity and identifier hallucination rates toward zero while retaining streaming de-aliasing compatibility.
-- **Empirical evaluation and ablation framework.** A reproducible benchmark protocol spans SWE-bench Verified and LongMemEval-S and compares ALV-GCP with Mem0, AST-GraphRAG, and raw lexical baselines on accuracy, write-path token tax, KV-cache hit ratio, and entity faithfulness.
+The working hypothesis is that deterministic indexing removes write-path model calls, while ACL-filtered retrieval and exact token economics make context handling more reproducible. The expected benefit is workload-dependent:
 
-## 2. Related Work
+| Workload | Expected mechanism | Evidence status |
+| --- | --- | --- |
+| Repeated code/workflow identifiers | `$S_n` substitution after a positive `cl100k_base` break-even decision | Implemented; requires workload-specific measurement |
+| Conversational prose | BM25 token-budget pruning with aliases bypassed when overhead dominates | Implemented; LongMemEval retrieval telemetry exists |
+| Tool/entity references | `V_active` enum/tool constraints and de-aliasing | Implemented; semantic correctness remains unproven |
+| Long histories | FTS5/RRF retrieval under `ALV_MAX_CONTEXT_TOKENS` | Implemented; recall/latency trade-offs are measured |
 
-### 2.1 Agentic Memory and Graph-Augmented Retrieval
+## 3. Related Work and Constraints
 
-To address the limitations of flat dense-vector RAG on multi-hop reasoning, recent systems organize agent context into structured graphs and temporal stores. GraphRAG and LightRAG construct entity-relationship graphs and hierarchical community summaries, reducing multi-hop retrieval failures at the cost of heavy LLM-based ingestion. In conversational and longitudinal settings, Mem0 and LangMem use background LLM calls to extract, deduplicate, and consolidate atomic memories per turn, while Zep/Graphiti adds bi-temporal edge invalidation (`valid_from`, `valid_to`) over graph databases to track state changes. Letta (MemGPT) and Focus delegate memory management to the agent through self-editing context blocks or autonomous summarization tools.
+### 3.1 Agent memory and graph retrieval
 
-ALV-GCP removes LLM calls from the write path. Its design combines deterministic structural parsing with bi-temporal relational tables, targeting comparable recall without ingestion latency or extraction drift.
+Mem0, Graphiti, GraphRAG, LightRAG, LangMem, Zep, and Letta demonstrate the value of structured memory, temporal state, and retrieval. ALV-GCP differs in one hard constraint: ingestion in `src/ingest/` and `src/db/` must remain deterministic and spend zero LLM tokens. This is a protocol choice, not a claim that deterministic extraction dominates every LLM-assisted memory design.
 
-### 2.2 Deterministic Code and Schema Indexing
+### 3.2 Deterministic indexing
 
-Empirical work on repository-scale question answering exposes reliability gaps in LLM-generated knowledge graphs. Deterministic Knowledge Bases (DKB) show that Tree-sitter AST-derived graphs build orders of magnitude faster than LLM-extracted graphs (seconds rather than minutes) while eliminating probabilistic file omissions. Local-first hybrid engines such as OMEGA combine SQLite FTS5 lexical indexing with lightweight graph edges and report competitive LongMemEval performance at a fraction of the compute footprint.
+Tree-sitter AST extraction, JSON/schema walking, regular expressions, SQLite FTS5, and optional local embeddings are established primitives. ALV-GCP composes them into a portable state model with ACL pre-filtering, parent-edge rollups, token-budget packing, and persisted alias decisions.
 
-ALV-GCP extends deterministic AST and lexical indexing from a passive retrieval store into an active vocabulary compressor and decoding-constraint generator.
+### 3.3 Vocabulary and prompt compression
 
-### 2.3 Dynamic Vocabulary Adaptation and Context Compaction
+Prompt-level aliases are compatible with closed-weight providers because they do not alter tokenizer weights. The repository therefore measures exact `cl100k_base` economics per symbol. The admission formula is:
 
-Standard subword tokenizers fragment domain-specific identifiers, inflating sequence lengths and diluting attention. AdaptiVocab addresses this through offline domain-vocabulary adaptation, pruning unused tokens and injecting domain n-grams to reduce token counts by more than 25%. zip2zip and CoVE learn compressed hypertokens or vocabulary embeddings at inference or training time. These weight-level changes are incompatible with closed-weight frontier APIs and require costly fine-tuning.
+```text
+net_savings = occurrences × (canonical_tokens − alias_tokens)
+              − definition_line_tokens
+```
 
-In prompt-compression research, CompLLM emphasizes segment-level KV-cache reuse, while formal analyses of context compaction show that deterministic context selection avoids the compounding error tax of iterative LLM summarization. ALV-GCP bridges these ideas with training-free, prompt-level active-vocabulary aliasing represented as an append-only prefix. This captures hypertoken-like compression across providers while preserving prefix immutability.
+An alias is persisted only when `net_savings >= 1`, the canonical text is longer than the alias, and the stored token threshold is satisfied. A rejected decision is not revised later, preserving append-only prefix semantics.
 
-### 2.4 Constrained Decoding and Grammar-Locked Generation
+### 3.4 Constrained decoding
 
-Constrained decoding engines—including Outlines, Guidance, and LLGuidance—compile regular expressions, JSON schemas, or CFGs into token-level logit masks during autoregressive sampling. They guarantee structural validity, but typically rely on static, developer-authored schemas defined before execution.
+Outlines, Guidance, and LLGuidance establish regex/JSON/CFG-constrained generation. ALV-GCP compiles a bounded `referenced_symbols` enum from the current authorized active subgraph and passes provider-compatible schema/tool constraints where supported. A schema constraint limits output shape or membership; it does not guarantee factual or logical correctness.
 
-ALV-GCP advances constrained decoding from static syntax enforcement to dynamic epistemic grounding: the allowed-entity grammar is compiled on the fly from the exact subgraph retrieved for the current turn. The model can therefore reference only verified symbols present in its active context.
+## 4. Implemented Protocol Contributions
+
+### 4.1 Zero-write-tax state
+
+The extractor registers files, declarations, imports, structured identifiers, and recurring n-grams in SQLite. `write_path_llm_tokens = 0` is an instrumentation invariant of the deterministic path, not a reader-quality result.
+
+### 4.2 Append-only prefix
+
+`symbol_id` and `canonical` are immutable. Invalidations update `valid_to`; dictionary rows are serialized in ascending `symbol_id` order. Local tests verify prefix extension and retained invalidated rows. This local byte property must not be described as a provider `cached_tokens` hit without provider telemetry.
+
+### 4.3 Retrieval and ACL
+
+`retrieveSubgraph(query, { allowedScopes })` sanitizes FTS5 input and applies ACL/temporal filters before snippets or symbols reach the prompt. Optional local 384-dimensional embeddings are fused with BM25 by deterministic RRF. Parent edges may be added only under the same authorization and context budget.
+
+### 4.4 Streaming and provider behavior
+
+`StreamDeAliaser` buffers `$`, `$S`, and digit tails across chunks and expands only at a safe delimiter or flush. `MultiChannelStreamDeAliaser` keeps independent content and tool-call state. The upstream adapter bounds requests, preserves grounding instructions during schema downgrade, and permits fallback only before client-visible stream bytes.
+
+## 5. Verified Evidence
+
+### 5.1 Local qualification
+
+At release commit `467034d` / tag `v0.1.0`:
+
+- `pnpm exec tsc --noEmit` passes.
+- `pnpm test` passes with **9 suites, 42 tests, and 0 skipped tests**.
+- The sample dry-run reports `write_path_llm_tokens = 0` and `kv_cache_hit_pct = 100.00%` as deterministic local telemetry.
+- Offline vendor conformance VP-01–VP-05 passes in mock mode; mock mode does not assert provider cache telemetry.
+
+### 5.2 LongMemEval-S retrieval telemetry
+
+The retained 500-task retrieval run reports the following means:
+
+| Mode | Mean raw/retrieved context tokens | Annotated evidence-session recall | Local prefix stability |
+| --- | ---: | ---: | ---: |
+| `raw_context` | 106,472.30 | 100.00%* | NA |
+| `sqlite_fts5` | 5,716.30 | 94.45%* | NA |
+| `alv_gcp_full` | 5,534.31 | 94.45%* | 100.00% |
+| `alv_gcp_mutable_prefix` | 5,534.31 | 94.45%* | 7.6471% |
+
+`*` This is annotated evidence-session recall, not answer accuracy. The full protocol’s mean whole-prompt estimate is 6,374.19 tokens and its mean whole-prompt reduction versus the raw baseline is 94.0161%. The serialized-prefix figures are local measurements, not provider cache reads.
+
+### 5.3 Exploratory local-model results
+
+The repository records a stratified local Gemma LongMemEval n=100 experiment: SQLite FTS5 23%, full ALV-GCP 21%, no-grammar 23%, no-aliasing 21%, and mutable-prefix 22%. These are same-model reader/judge results and do not establish a full-protocol QA improvement or leaderboard standing.
+
+The retained RAGTruth pilot is also exploratory: same-model judging is not the official word-span metric. Official RAGTruth scoring and repository-level SWE-bench patch resolution remain publication gates.
+
+## 6. Limitations and Falsification Criteria
+
+ALV-GCP would not support its stronger claims if any of the following occur:
+
+- deterministic ingestion emits nonzero write-path LLM tokens;
+- a later turn mutates earlier symbol identity or prefix bytes;
+- unauthorized or invalidated rows reach a prompt;
+- FTS5 punctuation causes malformed queries or crashes;
+- schema/tool constraints are reported as proof of logical truth;
+- local prefix stability is labeled as a provider cache hit without cache telemetry;
+- synthetic industry checks are presented as production workload evidence;
+- issue-text telemetry is labeled official SWE-bench resolution;
+- same-model judge output is presented as independent RAGTruth scoring.
+
+## 7. Research Roadmap
+
+1. Verify Anthropic cache-floor mapping and stable-block placement against live provider telemetry.
+2. Separate cache eligibility, local prefix stability, provider cache reads, and unavailable telemetry in every report.
+3. Add native tool-parameter grounding and a safe structured fallback for providers without strict schemas.
+4. Run official RAGTruth word-span scoring with raw predictions and confidence intervals.
+5. Run repository-level SWE-bench evaluation by applying patches and executing the official tests.
+6. Improve LongMemEval evidence-session recall and repeat with independent judges.
+7. Publish synchronized benchmark, LaTeX, DOCX, and release artifacts only after the corresponding evidence changes.
+
+## 8. Conclusion
+
+The current evidence supports a deterministic, local-first context protocol with zero write-path LLM tokens, ACL-filtered bounded retrieval, persisted break-even aliasing, append-only local prefix stability, and retrieval-derived syntactic grounding. It does not yet support claims of universal QA improvement, provider cache reuse, official RAGTruth faithfulness, or official SWE-bench resolution. Those distinctions are part of the research result, not a footnote.

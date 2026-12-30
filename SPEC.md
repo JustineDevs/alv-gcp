@@ -132,7 +132,9 @@ export class StreamDeAliaser {
 }
 Use code with caution.
 
-CONTRACT 5: src/proxy/server.ts
+```
+
+## Contract 5: `src/proxy/server.ts`
 
 Build a Hono HTTP server on PORT=8787 exposing POST /v1/chat/completions:
 1. Ingests incoming messages through DeterministicExtractor (0 LLM tokens).
