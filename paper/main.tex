@@ -1,0 +1,74 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref}
+\title{Zero-Write-Tax Context: Deterministic Active Vocabulary Induction and Retrieval-Compiled Grammar Decoding for Hallucination-Free Agents}
+\author{ALV-GCP Project}
+\date{\today}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+ALV-GCP is a local-first context protocol that replaces probabilistic memory-write calls with deterministic structural extraction, append-only lexical aliases, and retrieval-compiled output constraints. This skeleton defines the protocol and evaluation tables for reproducible SWE-bench Verified and LongMemEval-S experiments.
+\end{abstract}
+
+\section{Introduction}
+Long-horizon agents face a context-faithfulness versus compute-overhead trilemma. LLM-assisted memory writes add latency and token cost, and any extraction error becomes persisted state. ALV-GCP uses Tree-sitter AST parsing, deterministic JSON walking, and statistical n-grams backed by bi-temporal SQLite. Repeated domain identifiers are represented by append-only aliases $\$S_1,\$S_2,\ldots$ while a strict schema or CFG constrains generated references to retrieved symbols. The write path therefore has zero LLM tokens while preserving a stable prompt prefix.
+
+\section{Related Work}
+GraphRAG, LightRAG, Mem0, LangMem, Zep, and Graphiti organize long-context memory through graph construction or consolidation, often with an LLM write-path tax. Deterministic AST indexing removes probabilistic file omissions. Prompt-compression systems and adaptive vocabularies reduce subword fragmentation, while Outlines, Guidance, and LLGuidance compile schemas or grammars into decoding masks. ALV-GCP combines these directions by deriving the active grammar directly from the retrieved lexical-relational subgraph.
+
+\section{Methodology and Formal Protocol Specification}
+\subsection{Deterministic write path}
+For input turn $x$, the extractor computes $W(x)$ using AST, JSON, and n-gram operations only. The write-path LLM cost is
+\[
+  C_{\mathrm{write}}(x) = 0 \text{ tokens}.
+\]
+Symbols are inserted monotonically with $s_{i+1}.\mathrm{symbol\_id} > s_i.\mathrm{symbol\_id}$ and invalidation only changes $\mathrm{valid\_to}$.
+
+\subsection{KV-cache-safe prefix}
+Let $P_t$ be the system prompt followed by the vocabulary table serialized in ascending symbol ID order. Prefix stability between turns is
+\[
+  K(P_t,P_{t+1}) = \frac{|\operatorname{LCP}(P_t,P_{t+1})|}{|P_t|},
+\]
+and the protocol requires $K=1$ for the previously emitted prefix. New rows append after existing rows; invalid rows remain serialized.
+
+\subsection{Aliasing and grammar grounding}
+Eligible canonical strings are sorted by decreasing character length. A canonical $c$ receives alias $a_i=\$S_i$ only if $|c|>|a_i|$ and its cl100k token length is at least three. For retrieved active vocabulary $V_{active}$, structured output is constrained by
+\[
+  \mathcal{E}(V_{active}) = \{\$S_i \mid s_i\in V_{active},\;\mathrm{valid\_to}(s_i)=\varnothing\}.
+\]
+The `referenced_symbols` JSON array has `enum = \mathcal{E}(V_{active})`, capped at 100 symbols. A CFG implementation uses the same terminal set. Streamed output is decoded by a prefix-buffered state machine that holds `$`, `$S`, and `$S<digits>` across chunk boundaries and flushes at `[DONE]`.
+
+\section{Experimental Setup and Evaluation}
+The benchmark runner consumes normalized `BenchmarkTask` JSONL records and reports the exact CSV columns below.
+
+\begin{table}[h]
+\centering
+\caption{Primary deterministic benchmark output (`results/alv_gcp_benchmark.csv`).}
+\begin{tabular}{lrrrrr}
+\toprule
+write\_path\_llm\_tokens & raw\_tokens & compressed\_tokens & saved\_pct & kv\_cache\_hit\_pct \\
+\midrule
+0 & 194 & 109 & 43.81 & 100.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Four-way ablation output (`results/alv_gcp_ablation.csv`).}
+\begin{tabular}{lrrrrrr}
+\toprule
+ablation & write\_path\_llm\_tokens & raw\_tokens & compressed\_tokens & saved\_pct & kv\_cache\_hit\_pct & grammar\_locked \\
+\midrule
+alv\_gcp\_full & 0 & -- & -- & -- & -- & true \\
+alv\_gcp\_no\_grammar & 0 & -- & -- & -- & -- & false \\
+alv\_gcp\_no\_aliasing & 0 & -- & -- & -- & 0.00 & true \\
+alv\_gcp\_mutable\_prefix & 0 & -- & -- & -- & -- & true \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ablation runner is offline and deterministic under `--dry-run --ablation`; generated values replace the placeholders in the table. Dataset preparation writes 50 SWE-bench Verified and 100 LongMemEval-S tasks when those official records are available.
+
+\end{document}

@@ -1,0 +1,4 @@
+import { describe, expect, it } from 'vitest';
+import { AlvStore } from '../src/db/schema.js';
+import { DeterministicExtractor } from '../src/ingest/extractor.js';
+describe('DeterministicExtractor', () => { it('rejects short token aliases', () => { const s = new AlvStore(':memory:'); const e = new DeterministicExtractor(s); expect(e.tokenLength('a')).toBeLessThan(3); expect(e.extractJsonIdentifiers({ x: 'a' }).symbolIds).toEqual([]); }); it('extracts AST symbols and JSON identifiers', () => { const s = new AlvStore(':memory:'); const e = new DeterministicExtractor(s); const r = e.extractCodeAst('src/example.ts', 'function veryLongFunctionName() {}\nclass VeryLongClassName {}'); expect(r.symbolIds.length).toBeGreaterThan(0); expect(e.extractJsonIdentifiers({ id: 'entity_identifier_123' }).symbolIds.length).toBeGreaterThan(0); }); });

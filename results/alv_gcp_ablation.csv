@@ -1,0 +1,5 @@
+ablation,write_path_llm_tokens,raw_tokens,compressed_tokens,saved_pct,kv_cache_hit_pct,grammar_locked
+alv_gcp_full,0,194,109,43.81,100.00,true
+alv_gcp_no_grammar,0,194,109,43.81,100.00,false
+alv_gcp_no_aliasing,0,194,194,0.00,100.00,true
+alv_gcp_mutable_prefix,0,194,109,43.81,100.00,true
