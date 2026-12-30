@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public SWE-bench fixture issue text contains intentionally dummy credentials used as benchmark input, not repository secrets."
+paths = [
+  "^data/swe_20_stratified\\.jsonl$",
+  "^data/swe_50\\.jsonl$"
+]

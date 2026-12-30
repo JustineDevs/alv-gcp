@@ -6,6 +6,7 @@ import type {
   ChatCompletionCreateParams,
 } from 'openai/resources/chat/completions/completions';
 import type { Stream } from 'openai/streaming';
+import { createUnifiedGroundedCompletion, getConfiguredProvider, isUnifiedApiCallError, type VendorProvider } from './unified.js';
 
 const primaryApiKey = process.env.UPSTREAM_API_KEY ?? 'missing-upstream-key';
 const configuredTimeout = Number(process.env.UPSTREAM_TIMEOUT_MS ?? 15_000);
@@ -26,13 +27,15 @@ export const fallbackClient = new OpenAI({
   maxRetries: 0,
 });
 
-export type GroundedCompletionResult = ChatCompletion | Stream<ChatCompletionChunk>;
+export type GroundedCompletionResult = ChatCompletion | Stream<ChatCompletionChunk> | AsyncIterable<ChatCompletionChunk>;
 
 export interface GroundedCompletionOptions {
   primary?: OpenAI;
   fallback?: OpenAI;
   /** Disable local failover for controlled evaluations that require the primary model. */
   allowFallback?: boolean;
+  provider?: VendorProvider;
+  cachePrefixTokens?: number;
 }
 
 function strictSchemaMode(): string {
@@ -115,6 +118,48 @@ export async function createGroundedCompletion(
   request: ChatCompletionCreateParams,
   options: GroundedCompletionOptions = {},
 ): Promise<GroundedCompletionResult> {
+  // Explicit client injection is retained for deterministic integration tests and
+  // OpenAI-compatible deployments that provide their own SDK client instances.
+  if (options.primary === undefined && options.fallback === undefined) {
+    const provider = options.provider ?? getConfiguredProvider();
+    const grounded = withGroundingInstruction(request);
+    const allowFallback = options.allowFallback ?? true;
+    const missingPrimaryKey = provider === 'openai' && !process.env.UPSTREAM_API_KEY?.trim();
+    const useLocal = provider === 'local' || (missingPrimaryKey && allowFallback && localFallbackEnabled());
+    const selectedProvider: VendorProvider = useLocal ? 'local' : provider;
+    const selectedModel = useLocal ? process.env.FALLBACK_MODEL ?? 'gemma-4-12B-Q4_0' : grounded.model;
+    const configuredMode = strictSchemaMode();
+    const initial = configuredMode === 'false' && isJsonSchemaRequest(grounded) ? withJsonObject(grounded) : grounded;
+    const makeRequest = (activeRequest: ChatCompletionCreateParams, activeProvider: VendorProvider, model: string) =>
+      createUnifiedGroundedCompletion({ ...activeRequest, model }, {
+        provider: activeProvider,
+        cachePrefixTokens: options.cachePrefixTokens ?? 0,
+        timeoutMs: upstreamTimeout,
+      });
+    if (useLocal && provider !== 'local') {
+      console.error(`[ALV-GCP] Primary upstream failed; failing over to local GGUF (${process.env.FALLBACK_MODEL ?? 'gemma-4-12B-Q4_0'})`);
+    }
+    try {
+      return await makeRequest(initial, selectedProvider, selectedModel);
+    } catch (error) {
+      if (configuredMode === 'auto' && isUnifiedApiCallError(error) && error.statusCode === 400 && isJsonSchemaRequest(initial)) {
+        try {
+          return await makeRequest(withJsonObject(initial), selectedProvider, selectedModel);
+        } catch (downgradeError) {
+          error = downgradeError;
+        }
+      }
+      const fallbackEligible = error instanceof Error && /ECONNREFUSED|ETIMEDOUT|fetch failed/i.test(error.message)
+        || (isUnifiedApiCallError(error) && (error.statusCode === 402 || error.statusCode === 429 || (error.statusCode !== undefined && error.statusCode >= 500)));
+      if (!allowFallback || !localFallbackEnabled() || selectedProvider === 'local' || !fallbackEligible) throw error;
+      console.error(`[ALV-GCP] Primary upstream failed; failing over to local GGUF (${process.env.FALLBACK_MODEL ?? 'gemma-4-12B-Q4_0'})`);
+      try {
+        return await makeRequest(initial, 'local', process.env.FALLBACK_MODEL ?? 'gemma-4-12B-Q4_0');
+      } catch (fallbackError) {
+        throw new Error('[ALV-GCP] Both primary upstream and local GGUF fallback failed; verify provider credentials and FALLBACK_BASE_URL.', { cause: fallbackError });
+      }
+    }
+  }
   const primary = options.primary ?? primaryClient;
   const fallback = options.fallback ?? fallbackClient;
   const usingDefaultPrimary = options.primary === undefined;

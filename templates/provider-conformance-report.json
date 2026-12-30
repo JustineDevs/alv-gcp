@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "provider": "replace-me",
+  "model": "replace-me",
+  "endpoint_class": "openai-compatible",
+  "evidence_class": "mock-conformance",
+  "run_id": "replace-me",
+  "commit": "replace-me",
+  "checks": [
+    {
+      "id": "VP-01",
+      "name": "request-shape",
+      "status": "unavailable",
+      "observed": null,
+      "notes": "Replace only with reproducible evidence."
+    }
+  ],
+  "limitations": [],
+  "artifacts": []
+}

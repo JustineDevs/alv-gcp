@@ -1,0 +1,68 @@
+{
+  "version": "0.2",
+  "provider": "local",
+  "mode": "mock-conform",
+  "generated_at": "2026-12-30T17:43:57.992Z",
+  "proofs": [
+    {
+      "id": "VP-01",
+      "name": "Cold-to-warm append-only cache prefix",
+      "status": "PASS",
+      "evidence": {
+        "turns": 4,
+        "turn1_prefix_tokens": 2888,
+        "prefix_bytes_unchanged": true,
+        "telemetry": "Provider cached_tokens are not asserted in mock mode; simulated values are intentionally not presented as live provider evidence."
+      }
+    },
+    {
+      "id": "VP-02",
+      "name": "Positive whole-prompt token economics",
+      "status": "PASS",
+      "evidence": {
+        "cold_prose_compiled_tokens": 11,
+        "cold_prose_raw_tokens": 11,
+        "ast_reduction_pct": 60.13,
+        "ast_alias_admitted": true
+      }
+    },
+    {
+      "id": "VP-03",
+      "name": "Independent multi-channel stream de-aliasing",
+      "status": "PASS",
+      "evidence": {
+        "channels": [
+          "content",
+          "tool_0",
+          "tool_1"
+        ],
+        "tool_json_parse": "2/2",
+        "leaked_aliases": 0,
+        "currency_preserved": true
+      }
+    },
+    {
+      "id": "VP-04",
+      "name": "Bi-temporal out-of-vocabulary block",
+      "status": "PASS",
+      "evidence": {
+        "invalidated_path_excluded": true,
+        "active_path_allowed": true,
+        "invalidated_seq_id": 8
+      }
+    },
+    {
+      "id": "VP-05",
+      "name": "Fail-open fault survival and schema downgrade",
+      "status": "PASS",
+      "evidence": {
+        "simulated_sqlite_busy": true,
+        "schema_400_downgraded": true,
+        "clean_request_forwarded": true,
+        "http_status": 200,
+        "latency_ms": 4.97
+      }
+    }
+  ],
+  "status": "PASS"
+}

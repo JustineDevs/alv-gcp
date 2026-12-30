@@ -1,0 +1,4 @@
+# Public benchmark fixture: issue text can contain credential-shaped examples;
+# it is immutable input data, not executable application code.
+data/swe_20_stratified.jsonl
+data/swe_50.jsonl

@@ -5,9 +5,22 @@ export type ScoredSymbolRow = SymbolRow & { relevance_score?: number };
 export interface Subgraph { activeSymbols: ScoredSymbolRow[]; contextSnippets: string[]; allowedScopes: string[]; }
 export interface RetrievalOptions { limit?: number; allowedScopes?: string[]; }
 export interface AliasEconomics { symbol_id: number; occurrences: number; saved_per_hit: number; definition_overhead: number; net_savings: number; admitted: boolean; }
-export interface PromptPayload { prompt: string; prefix: string; compressed: string; aliasEconomics: AliasEconomics[]; }
+export interface PromptPayload {
+  prompt: string;
+  prefix: string;
+  compressed: string;
+  aliasEconomics: AliasEconomics[];
+  rawTokens: number;
+  compiledTokens: number;
+  prefixTokens: number;
+  cacheFloorTokens: number;
+  cacheReady: boolean;
+  bypassVocabulary: boolean;
+  bypassGrammar: boolean;
+}
 const tokenEncoder = get_encoding('cl100k_base');
 export const DEFAULT_MAX_CONTEXT_TOKENS = 6_000;
+export const DEFAULT_CACHE_FLOOR_TOKENS = 1_024;
 
 function configuredContextTokenBudget(): number {
   const value = process.env.ALV_MAX_CONTEXT_TOKENS;
@@ -15,6 +28,16 @@ function configuredContextTokenBudget(): number {
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed < 1) {
     throw new RangeError(`ALV_MAX_CONTEXT_TOKENS must be a positive integer; received ${JSON.stringify(value)}`);
+  }
+  return parsed;
+}
+
+function configuredCacheFloor(): number {
+  const value = process.env.ALV_CACHE_FLOOR_TOKENS;
+  if (value === undefined || value.trim() === '') return DEFAULT_CACHE_FLOOR_TOKENS;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    throw new RangeError(`ALV_CACHE_FLOOR_TOKENS must be a positive integer; received ${JSON.stringify(value)}`);
   }
   return parsed;
 }
@@ -39,12 +62,17 @@ function countOccurrences(text: string, needle: string): number {
 }
 export class ContextCompiler {
   private readonly encoder = tokenEncoder;
+  private readonly cacheEstablishedScopes = new Set<string>();
   constructor(
     private readonly store: AlvStore,
     private readonly maxContextTokens = configuredContextTokenBudget(),
+    private readonly cacheFloorTokens = configuredCacheFloor(),
   ) {
     if (!Number.isSafeInteger(maxContextTokens) || maxContextTokens < 1) {
       throw new RangeError('maxContextTokens must be a positive integer');
+    }
+    if (!Number.isSafeInteger(cacheFloorTokens) || cacheFloorTokens < 1) {
+      throw new RangeError('cacheFloorTokens must be a positive integer');
     }
   }
   async retrieveSubgraph(query: string, options: number | RetrievalOptions = 25): Promise<Subgraph> {
@@ -167,6 +195,8 @@ export class ContextCompiler {
     return { activeSymbols: active.slice(0, limit), contextSnippets: snippets, allowedScopes: [...allowedScopes] };
   }
   buildPromptPayload(systemPrompt: string, retrieved: Subgraph, userMessage: string): PromptPayload {
+    const scopeKey = [...retrieved.allowedScopes].sort().join('\u001f');
+    const cacheWasEstablished = this.cacheEstablishedScopes.has(scopeKey);
     const undecidedRows = this.store.getAllSymbolsOrdered();
     const activeById = new Map(retrieved.activeSymbols.filter(row => row.valid_to === null).map(row => [row.symbol_id, row] as const));
     const highestCandidateId = Math.max(0, ...activeById.keys());
@@ -183,7 +213,8 @@ export class ContextCompiler {
       const savedPerHit = canonicalTokens - this.encoder.encode(alias, [], []).length;
       const definitionOverhead = this.encoder.encode(`${alias}=${row.canonical}\n`, [], []).length;
       const netSavings = occurrences * savedPerHit - definitionOverhead;
-      const admitted = Boolean(candidate && row.canonical.length > alias.length && savedPerHit > 0 && netSavings >= 1);
+      const amortizedSavings = (occurrences - 1) * savedPerHit;
+      const admitted = Boolean(candidate && row.canonical.length > alias.length && savedPerHit > 0 && (cacheWasEstablished ? amortizedSavings > 0 : netSavings >= 1));
       pendingDecisions.push({ symbol_id: row.symbol_id, is_aliased: admitted });
       aliasEconomics.push({ symbol_id: row.symbol_id, occurrences, saved_per_hit: savedPerHit, definition_overhead: definitionOverhead, net_savings: netSavings, admitted });
     }
@@ -194,17 +225,40 @@ export class ContextCompiler {
     const all = this.store.getAllSymbolsOrdered();
     const allowedScopes = new Set(retrieved.allowedScopes);
     const prefixRows = all.filter(row => admittedIds.has(row.symbol_id) && allowedScopes.has(row.acl_scope));
-    const prefix = prefixRows.length === 0
-      ? systemPrompt
-      : `${systemPrompt}\n[ACTIVE_VOCABULARY_TABLE]\n${prefixRows.map(r => `$S${r.symbol_id}=${r.canonical}`).join('\n')}`;
+    const vocabularyBlock = prefixRows.length === 0
+      ? ''
+      : `[ACTIVE_VOCABULARY_TABLE]\n${prefixRows.map(r => `$S${r.symbol_id}=${r.canonical}`).join('\n')}`;
+    const prefixTokens = vocabularyBlock === '' ? 0 : this.encoder.encode(vocabularyBlock, [], []).length;
+    const provisionalPrefix = vocabularyBlock === '' ? systemPrompt : `${systemPrompt}\n${vocabularyBlock}`;
     const candidates = retrieved.activeSymbols
       .filter(row => row.valid_to === null && admittedIds.has(row.symbol_id))
       .sort((a, b) => b.canonical.length - a.canonical.length || a.symbol_id - b.symbol_id);
     const compress = (text: string): string => candidates.reduce((out, row) => out.split(row.canonical).join(`$S${row.symbol_id}`), text);
-    const compressed = `${retrieved.contextSnippets.map(compress).join('\n')}\n${compress(userMessage)}`;
-    return { prompt: `${prefix}\n\n${compressed}`, prefix, compressed, aliasEconomics };
+    const provisionalCompressed = `${retrieved.contextSnippets.map(compress).join('\n')}\n${compress(userMessage)}`;
+    const provisionalPrompt = `${provisionalPrefix}\n\n${provisionalCompressed}`;
+    const rawPrompt = `${systemPrompt}\n\n${sourceText}`;
+    const schemaTokens = this.encoder.encode(JSON.stringify(this.compileStrictSchema(retrieved.activeSymbols)), [], []).length;
+    const rawTokens = this.encoder.encode(rawPrompt, [], []).length;
+    const provisionalTokens = this.encoder.encode(provisionalPrompt, [], []).length + schemaTokens;
+    const bypassVocabulary = !cacheWasEstablished && provisionalTokens >= rawTokens;
+    const prefix = bypassVocabulary
+      ? systemPrompt
+      : provisionalPrefix;
+    const compressed = bypassVocabulary
+      ? sourceText
+      : provisionalCompressed;
+    const prompt = `${prefix}\n\n${compressed}`;
+    const bypassGrammar = bypassVocabulary;
+    const compiledTokens = this.encoder.encode(prompt, [], []).length + (bypassGrammar ? 0 : schemaTokens);
+    const cacheReady = !bypassVocabulary && prefixTokens >= this.cacheFloorTokens;
+    if (cacheReady) this.cacheEstablishedScopes.add(scopeKey);
+    return {
+      prompt, prefix, compressed, aliasEconomics, rawTokens, compiledTokens,
+      prefixTokens, cacheFloorTokens: this.cacheFloorTokens, cacheReady,
+      bypassVocabulary, bypassGrammar,
+    };
   }
-  compileStrictSchema(activeSymbols: ScoredSymbolRow[], options: { useAliases?: boolean } = {}): Record<string, unknown> {
+  compileStrictSchema(activeSymbols: ScoredSymbolRow[], options: { useAliases?: boolean; omitEmptyEnum?: boolean } = {}): Record<string, unknown> {
     const useAliases = options.useAliases ?? true;
     const admittedIds = new Set(this.store.getAliasedSymbolsOrdered().map(row => row.symbol_id));
     const symbols = [...activeSymbols]
@@ -215,6 +269,8 @@ export class ContextCompiler {
       .map(s => useAliases ? `$S${s.symbol_id}` : s.canonical);
     const referencedSymbols = symbols.length > 0
       ? { type: 'array', items: { type: 'string', enum: symbols } }
+      : options.omitEmptyEnum
+        ? { type: 'array', maxItems: 0, items: { type: 'string' } }
       // LM Studio's llama.cpp grammar rejects maxItems: 0 and empty enums.
       // A single empty-string sentinel keeps the enum non-empty while allowing
       // the only grounded result for an empty active vocabulary: [].

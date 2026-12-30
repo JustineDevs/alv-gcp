@@ -1,8 +1,42 @@
 node_modules/
 .env
+.env.*
+!.env.example
 *.alv.db
 *.alv.db-wal
 *.alv.db-shm
+*.sqlite
+*.sqlite3
+*.log
+pnpm-debug.log*
+
+# Operating-system, editor, and temporary files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# Local agent/workspace state
+.ma/
+
+# JavaScript/TypeScript tooling output
+.cache/
+.turbo/
+.vite/
+.vitest/
+coverage/
+*.tsbuildinfo
+
+# Python tooling output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 data/longmemeval_s_cleaned.json
 data/longmemeval_s_cleaned.json.download
 results/longmemeval/
@@ -11,4 +45,10 @@ dist/
 __pycache__/
 *.pyc
 .venv/
-.ma
+
+# Local embedding/model caches and benchmark downloads
+models/
+data/models/
+data/.cache/
+data/*.download
+results/**/*.log

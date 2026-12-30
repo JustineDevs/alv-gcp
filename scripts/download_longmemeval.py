@@ -7,10 +7,18 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 
 URL = "https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/resolve/main/longmemeval_s_cleaned.json"
 EXPECTED_SHA256 = "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442"
+
+
+def verified_request(url: str) -> Request:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.netloc != "huggingface.co":
+        raise ValueError(f"refusing non-pinned HTTPS dataset host: {url}")
+    return Request(url, headers={"User-Agent": "alv-gcp-dataset-preparer/0.1"})
 
 
 def digest(path: Path) -> str:
@@ -38,7 +46,7 @@ def main() -> int:
     hasher = hashlib.sha256()
     received = 0
     try:
-        with urlopen(URL, timeout=60) as response, temporary.open("xb") as target:
+        with urlopen(verified_request(URL), timeout=60) as response, temporary.open("xb") as target:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- URL is a fixed HTTPS host validated above.
             while block := response.read(1024 * 1024):
                 target.write(block)
                 hasher.update(block)

@@ -5,11 +5,19 @@
   "type": "module",
   "scripts": {
     "test": "vitest run --testTimeout 120000",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify:vendors": "tsx scripts/verify_vendors.ts",
+    "changeset": "changeset",
+    "version-packages": "changeset version"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.129",
+    "@ai-sdk/google": "^4.0.150",
+    "@ai-sdk/openai": "^4.0.145",
+    "@ai-sdk/openai-compatible": "^3.0.112",
     "@hono/node-server": "^1.19.0",
     "@huggingface/transformers": "^4.4.0",
+    "ai": "^7.1.23",
     "better-sqlite3": "^12.4.1",
     "hono": "^4.9.7",
     "openai": "^7.82.1",
@@ -21,8 +29,10 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.10.2",
+    "@changesets/cli": "^3.2.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"

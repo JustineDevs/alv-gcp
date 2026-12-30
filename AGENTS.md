@@ -151,3 +151,27 @@ Before marking any task complete, you MUST run and pass all gates below:
    - `pnpm exec tsc --noEmit` (exit code `0`)
    - `pnpm test` (all test suites passing with `0` skipped tests)
    - `pnpm exec tsx src/bench/runner.ts data/bench_sample.jsonl --dry-run` (confirming `write_path_llm_tokens = 0` and `kv_cache_hit_pct = 100.00%`)
+
+### Hard local resource rules
+
+- Treat host memory pressure as a correctness failure, not as a reason to raise
+  Node heap limits. Do not start a heavy local task when available RAM is below
+  4 GiB or swap usage is above 25%; `pnpm dev`, `pnpm build`, `pnpm test`, and
+  `pnpm typecheck` enforce this gate through `scripts/local-resource-guard.cjs`.
+- Run only one UVS runtime session or heavy validation lane at a time. Never
+  run `pnpm dev`, build, typecheck, E2E, stress tests, or dependency installs
+  concurrently. The test and typecheck runners are intentionally serial, and
+  the runtime lock must not be bypassed.
+- Use the canonical `pnpm dev` supervisor and keep one active UVS checkout.
+  Do not start the same app from multiple worktrees, and do not share a live
+  dev session with tests. Prune stale worktree records before creating more
+  worktrees; do not install dependencies in disposable worktrees unless that
+  worktree is the one being actively verified.
+- CLI, port, health, and status polling must be bounded: use a timeout, stop
+  after a fixed attempt count, and wait at least 5 seconds between steady-state
+  polls. The only exception is the canonical dev supervisor's bounded startup
+  health check, which must still stop at its deadline.
+- Do not launch repeated `pnpm dlx`, dependency installs, watchers, or test
+  retries from a loop. Reuse the existing package scripts and stop immediately
+  after the first resource-budget or OOM warning.
+- Before a heavy run, inspect `free -h`, `pnpm cleanup:dev`, and the runtime

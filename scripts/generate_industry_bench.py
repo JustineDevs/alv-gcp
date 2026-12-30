@@ -26,7 +26,7 @@ INDUSTRIES = [
     ]),
     ("Legal", "Legal, Compliance & Enterprise Governance", [
         "MergerAgreement:Clause-4.2", "MergerAgreement:Clause-4.1-superseded", "15-USC-78j",
-        "SEC-Filing-S4-2026", "defined_party:Hyperkit-Labs", "Fake-Precedent-2026-404",
+        "SEC-Filing-S4-2026", "defined_party:Legacy-Partner", "Fake-Precedent-2026-404",
     ]),
     ("E-Commerce", "E-Commerce & Supply Chain Operations", [
         "SKU-HK-4421", "MNL-HUB-01", "CAV-WH-02", "order_tracking_number_88421",

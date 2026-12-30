@@ -1,0 +1,39 @@
+name: Benchmark report
+description: Submit reproducible benchmark telemetry or an evaluation result.
+title: "[Benchmark]: "
+labels: [benchmark, evidence]
+body:
+  - type: input
+    id: run_id
+    attributes:
+      label: Run ID
+    validations:
+      required: true
+  - type: input
+    id: dataset
+    attributes:
+      label: Dataset and slice
+      placeholder: LongMemEval-S, n=100
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Execution mode
+      options: [dry-run, live-local, live-upstream, mock-conformance]
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Metrics
+      description: Include token counts, recall/accuracy, latency, hallucination definition, and uncertainty.
+    validations:
+      required: true
+  - type: textarea
+    id: artifacts
+    attributes:
+      label: Reproduction and artifacts
+      description: Exact command, commit, model/provider, CSV/JSON paths, and logs.
+    validations:
+      required: true

@@ -1,0 +1,22 @@
+schema_version: 1
+run_id: replace-me
+date_utc: YYYY-MM-DD
+commit: replace-me
+dataset:
+  name: replace-me
+  version_or_hash: replace-me
+  slice: replace-me
+execution:
+  class: dry-run # dry-run | live-local | live-upstream | mock-conformance
+  model: replace-me
+  provider: replace-me
+  endpoint_class: replace-me
+  concurrency: 1
+  timeout_seconds: 120
+modes: []
+metrics:
+  write_path_llm_tokens: 0
+  prompt_token_definition: whole_prompt
+  claims: []
+artifacts: []
+limitations: []

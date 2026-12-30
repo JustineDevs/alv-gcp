@@ -1,0 +1,34 @@
+name: Feature request
+description: Propose a scoped, testable ALV-GCP capability.
+title: "[Feature]: "
+labels: [enhancement, triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and use case
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: State the protocol, API, storage, and failure semantics.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Include deterministic tests, benchmark evidence, and documentation updates.
+    validations:
+      required: true
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Invariants considered
+      options:
+        - label: Zero-LLM write path
+        - label: Append-only symbol IDs and prefix stability
+        - label: WAL/FTS5 and ACL enforcement
+        - label: Boundary-safe streaming and fail-closed errors

@@ -1,36 +1,95 @@
+<div align="center">
+  <img src="./public/assets/banner.png" width="800" alt="ALV-GCP deterministic context pipeline">
+</div>
+
 # ALV-GCP
 
 [![v0.1.0 Protocol Preview](https://img.shields.io/badge/ALV--GCP-v0.1.0%20Protocol%20Preview-2563EB)](ROADMAP.md)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-0F172A.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-42%20passing-16A34A.svg)](tests/)
 
-**Research paper:** Zero-Write-Tax Context: Deterministic Active Vocabulary Induction and Retrieval-Compiled Grammar Decoding for Referentially Grounded Agents ([manuscript](paper/main.tex), [DOCX](paper/ALV-GCP_Research_Paper_v0.1.docx)).
+**Active Lexical Vocabulary & Grammar-Locked Context Protocol** — a local-first
+TypeScript context engine, OpenAI-compatible proxy, MCP server, and reproducible
+benchmark harness for deterministic agent context.
 
-ALV-GCP (Active Lexical Vocabulary & Grammar-Locked Context Protocol) is a local-first TypeScript context engine, OpenAI-compatible proxy, MCP server, and reproducible benchmark harness. Its write path is deterministic and spends zero LLM tokens.
+> [!IMPORTANT]
+> ALV-GCP is **ALV-GCP v0.1.0 — Experimental Research Preview.** Its results
+> are workload-specific and explicitly separate deterministic telemetry, local
+> prefix-byte stability, model-as-judge estimates, and provider cache telemetry.
+> It is not a production certification or an official leaderboard result.
 
-Retrieval ranks individual event-turn snippets by SQLite FTS5 BM25 and greedily caps retrieved history at `ALV_MAX_CONTEXT_TOKENS` (default `6000`, `cl100k_base`). The cap excludes system instructions, the append-only vocabulary prefix, and the current query; whole-prompt token counts can therefore be higher. See [the external benchmark report](EXTERNAL_BENCHMARK_REPORT.md) for the full 500-task LongMemEval-S retrieval-only results and recall trade-off.
+## Contents
 
-ALV-GCP v0.2 adds SQLite-enforced `acl_scope` filtering, optional local-only 384-dimensional ONNX embeddings stored in in-process `sqlite-vec`, deterministic BM25/vector reciprocal-rank fusion, and parent-section rollups. Alias admission uses a persisted exact-BPE break-even decision; admitted entries stay append-only and rejected entries are not reconsidered on later turns.
+- [Why ALV-GCP](#why-alv-gcp)
+- [30-second quickstart](#30-second-quickstart)
+- [Architecture](#architecture)
+- [Capabilities](#capabilities)
+- [Use cases](#use-cases)
+- [Benchmark evidence](#benchmark-evidence)
+- [External benchmark harness](#external-benchmark-harness)
+- [Dataset preparation](#dataset-preparation)
+- [Development workflow](#development-workflow)
+- [Repository map](#repository-map)
+- [Limitations and future work](#limitations-and-future-work)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
 
-The evidence is mixed and workload-specific. Deterministic write-path cost is 0 LLM tokens, and append-only serialization measured 100.00% local prefix stability; the mutable-prefix ablation measured 71.44% on the live stratified 100-task run and 7.65% in the historical 500-task retrieval ablation. The alias break-even gate rejects low-frequency prose aliases and produces positive context compression on the deterministic structured industry suite (7.07%–14.03% across its six synthetic domains), but whole-prompt token savings are not guaranteed: the live LongMemEval full mode averaged 6,056.99 prompt tokens versus 5,948.27 without aliasing, including schema and instruction overhead. On the 50-task local RAGTruth subset, same-model judging estimated 0.00% unsupported claims with grammar locking (0/50) versus 12.00% without it (6/50); on LongMemEval-S, full ALV-GCP scored 21% versus 23% for SQLite FTS5 and the no-grammar ablation. These are bounded exploratory results, not general or official benchmark claims. See [the live benchmark report](EXTERNAL_BENCHMARK_REPORT.md).
+## Why ALV-GCP
+
+Long conversational and code-heavy prompts repeat identifiers, consume context
+windows, and make it difficult to reject references to entities that are absent
+or no longer valid. ALV-GCP addresses that problem with a deterministic write
+path and an inspectable retrieval-to-generation contract:
+
+1. Ingestion uses Tree-sitter, JSON/OpenAPI walkers, regular expressions, and
+   statistical n-grams — never an LLM — to persist symbols and event edges.
+2. SQLite WAL + FTS5 retrieval is ACL-filtered and bi-temporal before snippets
+   enter a prompt; optional local `sqlite-vec` routing is fused with BM25.
+3. `$S_n` aliases are admitted only when exact `cl100k_base` economics are
+   positive, substituted longest-first, and serialized in append-only
+   `symbol_id ASC` order.
+4. Retrieved active symbols compile structured-output constraints, while the
+   streaming de-aliaser preserves split boundaries, punctuation, currency
+   strings, and parallel tool-call channels.
 
 ## 30-second quickstart
 
-Requirements: Node 22+, `pnpm`, and a platform that can build `better-sqlite3` and Tree-sitter native addons.
+Requirements: Node.js 22+, `pnpm`, and a platform that can build the native
+`better-sqlite3` and Tree-sitter dependencies.
 
 ```bash
 pnpm install
-pnpm exec tsx scripts/prepare_embedding_model.ts # one-time model cache setup; runtime inference is offline
+pnpm exec tsx scripts/prepare_embedding_model.ts # one-time local model cache
 pnpm exec tsc --noEmit
 pnpm test
+```
 
-# Start the HTTP proxy on port 8787.
-PORT=8787 UPSTREAM_API_KEY="$OPENAI_API_KEY" pnpm exec tsx -e "import('./src/proxy/server.ts').then(({startServer}) => startServer())"
+Start the HTTP proxy on port `8787`:
 
-# In another terminal, run the stdio MCP server.
+```bash
+PORT=8787 UPSTREAM_API_KEY="$OPENAI_API_KEY" \
+  pnpm exec tsx -e "import('./src/proxy/server.ts').then(({startServer}) => startServer())"
+```
+
+In another terminal, start the stdio MCP server:
+
+```bash
 pnpm exec tsx src/mcp/server.ts
 ```
 
-The proxy accepts `POST /v1/chat/completions`; `GET /health` returns `{ "status": "ok" }`. Set `UPSTREAM_BASE_URL` to use an OpenAI-compatible provider other than the default `https://api.openai.com/v1`.
-Set `X-ALV-ACL-Scopes: public,tenant-a` to authorize scoped retrieval. The MCP `alv_ingest` and `alv_query_subgraph` tools accept `acl_scopes`. The default model is `Xenova/all-MiniLM-L6-v2`; set `ALV_HYBRID_ROUTING=false` to run lexical-only retrieval.
+The proxy exposes `POST /v1/chat/completions` and `GET /health`. Set
+`UPSTREAM_BASE_URL` for another OpenAI-compatible gateway. Use
+`X-ALV-ACL-Scopes: public,tenant-a` for scoped HTTP retrieval; MCP
+`alv_ingest` and `alv_query_subgraph` accept `acl_scopes`.
+
+<details>
+<summary>Local-only retrieval configuration</summary>
+
+The default embedding model is `Xenova/all-MiniLM-L6-v2`. Cache it once with
+`prepare_embedding_model.ts`; runtime inference does not download models. Set
+`ALV_HYBRID_ROUTING=false` to use deterministic lexical-only retrieval.
+
+</details>
 
 ## Architecture
 
@@ -51,31 +110,47 @@ Set `X-ALV-ACL-Scopes: public,tenant-a` to authorize scoped retrieval. The MCP `
               └────────────── upstream model ── SSE ── StreamDeAliaser ──┘
 ```
 
-See [PROTOCOL.md](PROTOCOL.md) for the wire, storage, aliasing, and grammar contracts.
+See [PROTOCOL.md](PROTOCOL.md) for the wire, storage, aliasing, and grammar
+contracts, and [docs/development-workflow.md](docs/development-workflow.md) for
+the RDEF sequence and reusable project templates.
+
+## Capabilities
+
+| Layer | Implementation | Invariant |
+| :--- | :--- | :--- |
+| Ingestion | Tree-Sitter, JSON/OpenAPI, regex, n-grams | Zero LLM write-path tokens |
+| Persistence | SQLite WAL, foreign keys, bi-temporal rows | Append-only symbol identity |
+| Retrieval | FTS5 BM25, optional `sqlite-vec`, RRF, parent rollups | ACL and validity filtering before prompt materialization |
+| Compression | `$S_n` aliases and `cl100k_base` economics | Positive net savings only; longest-first substitution |
+| Grounding | Retrieval-compiled enum/schema constraints | Active vocabulary capped and scope-aware |
+| Streaming | Boundary-safe `StreamDeAliaser` | Split aliases and tool channels remain lossless |
+| Serving | HTTP proxy and stdio MCP server | OpenAI-compatible request surface |
 
 ## Use cases
 
-| Industry | Deterministic identifiers | Grounding guarantee |
-| --- | --- | --- |
-| Software and DevOps | Files, functions, imports, cloud resource IDs | No fabricated repository references |
+| Industry | Deterministic identifiers | Grounding boundary |
+| :--- | :--- | :--- |
+| Software and DevOps | Files, functions, imports, cloud resource IDs | Unknown repository references remain excluded |
 | Workflow automation | Endpoint paths, payload keys, node IDs | Only verified workflow nodes may be wired |
 | FinTech and Web3 | Contract addresses, selectors, ledger IDs | No invented on-chain identifiers |
 | Healthcare | Encounter IDs, medication and billing codes | Outputs stay within retrieved clinical vocabulary |
 | Legal and compliance | Clause IDs, citations, defined parties | Superseded or unknown references remain excluded |
 | E-commerce and supply chain | SKUs, warehouses, tracking IDs | No fabricated inventory or shipment IDs |
 
-## Benchmark
+## Benchmark evidence
 
-The deterministic dry-run fixture reports BPE token telemetry and explicitly labels the persisted result as `dry-run-deterministic`:
+The deterministic sample fixture reports BPE telemetry and labels the run as
+`dry-run-deterministic`:
 
 | Configuration | Token savings | Write-path LLM tokens | Local prefix-byte stability |
-| --- | ---: | ---: | ---: |
+| :--- | ---: | ---: | ---: |
 | ALV-GCP sample | -16.19% (17-token expansion) | 0 | 100.00% |
 
-The CSV column `kv_cache_hit_pct` measures local serialized-prefix stability; it is not telemetry from a model provider's KV cache.
-Sample whole-prompt accounting includes the `cl100k_base` token estimate for serialized JSON Schema constraints. The tiny fixture expands under the full grammar-locked request; the four-way CSV exposes the separate no-grammar, no-aliasing, and mutable-prefix values rather than masking this cost.
-
-Run it with:
+The CSV field `kv_cache_hit_pct` measures local serialized-prefix stability; it
+is not provider-reported KV-cache telemetry. The small fixture expands under
+the full grammar-locked request because schema and instruction overhead are
+included. The ablation CSV exposes the separate no-grammar, no-aliasing, and
+mutable-prefix values.
 
 ```bash
 pnpm exec tsx src/bench/runner.ts data/bench_sample.jsonl --dry-run
@@ -83,25 +158,40 @@ pnpm exec tsx src/bench/runner.ts data/bench_sample.jsonl --dry-run --ablation
 pnpm exec tsx src/bench/industry_runner.ts data/industry_hard_suite.jsonl --dry-run
 ```
 
-The first command writes `results/alv_gcp_benchmark.csv`; the second writes `results/alv_gcp_ablation.csv`.
-The industry hard-suite command writes 120 per-task rows to `results/industry_benchmark_raw.csv` and 24 grouped rows to `results/industry_summary.csv`. It reports runtime compression, adjacent-turn KV-cache hit rate, temporal accuracy, and entity hallucination rate for `raw_context`, `sqlite_fts5`, `llm_write_mem0_sim`, and `alv_gcp`, plus a 25-worker deterministic SQLite WAL/de-aliasing stress check without network calls. Add `--live` to run reader completions against the configured primary `READER_MODEL`; benchmark live mode is primary-only and does not silently use the local fallback.
+The first command writes `results/alv_gcp_benchmark.csv`; the second writes
+`results/alv_gcp_ablation.csv`. The industry suite writes per-task and grouped
+telemetry to `results/industry_benchmark_raw.csv` and
+`results/industry_summary.csv`, including a 25-worker deterministic WAL and
+streaming stress check.
 
-### External OSS benchmark harness
+<details>
+<summary>Recorded external benchmark interpretation</summary>
 
-`scripts/run_external_benchmarks.py` runs the same six controlled modes on
-normalized records from LongMemEval, RAGTruth, or SWE-bench Verified. It
-requires an explicit local JSONL path and an explicit `--dry-run` or `--live`
-flag; it never guesses a dataset identifier or silently downloads data:
+The live LongMemEval, RAGTruth, and SWE-bench artifacts are summarized in
+[EXTERNAL_BENCHMARK_REPORT.md](EXTERNAL_BENCHMARK_REPORT.md). LongMemEval
+retrieval reduction, same-model judge estimates, and issue-text SWE-bench
+telemetry are reported as separate evidence classes. Official SWE-bench
+resolved-rate claims still require the official test-based evaluator.
+
+</details>
+
+## External benchmark harness
+
+`scripts/run_external_benchmarks.py` evaluates normalized LongMemEval, RAGTruth,
+or SWE-bench records. It requires an explicit local JSONL path and explicit
+`--dry-run` or `--live` mode; it never guesses a dataset identifier or silently
+downloads data.
 
 ```bash
 python3 scripts/run_external_benchmarks.py \
   --family longmemeval --input data/longmem_100.jsonl --dry-run
+
 python3 scripts/run_external_benchmarks.py \
   --family ragtruth --input data/ragtruth.jsonl --live
 ```
 
-For bounded-context LongMemEval local QA runs, `--skip-raw` evaluates the two
-core modes and `--exclude-raw` evaluates all five compact modes:
+For bounded local-model LongMemEval runs, `--skip-raw` evaluates the two core
+modes and `--exclude-raw` evaluates all five compact modes:
 
 ```bash
 python3 scripts/run_longmemeval.py \
@@ -113,43 +203,86 @@ python3 scripts/run_longmemeval.py \
   --run-id longmemeval_gemma12b_stratified_100
 ```
 
-This remains primary-first; `--allow-fallback` enables local failover but does
-not force it. The QA pilot in [the benchmark report](EXTERNAL_BENCHMARK_REPORT.md)
-records the model actually used and distinguishes same-model judging from an
-official or independent benchmark score.
-
-See [EXTERNAL_BENCHMARK_REPORT.md](EXTERNAL_BENCHMARK_REPORT.md) and
-[`benchmark/manifest.yaml`](benchmark/manifest.yaml) for the pinned control
-matrix and interpretation rules. SWE-bench resolved-rate claims still require
-the official test-based SWE-bench evaluator.
-
-The zero-LLM hybrid retrieval comparison on the exact 100 LongMemEval-S task
-IDs is reproduced with:
-
-```bash
-ALV_EMBEDDING_MODEL=Xenova/all-MiniLM-L6-v2 \
-  pnpm exec tsx src/bench/hybrid_retrieval.ts \
-  data/longmemeval_s_cleaned.json \
-  results/longmemeval_gemma12b_stratified_100/predictions.jsonl \
-  results/longmemeval_hybrid_retrieval_100.csv
-```
-
-The quantized embedding model must first be cached with
-`pnpm exec tsx scripts/prepare_embedding_model.ts`. Runtime inference disables
-remote model loading. The aggregate CSV compares BM25-only with BM25 plus
-sqlite-vec RRF; per-task values are written to the adjacent `_tasks.csv` file.
+`--allow-fallback` enables local failover but does not force it. The benchmark
+report records the actual model used and distinguishes same-model judging from
+official or independent benchmark scores.
 
 ## Dataset preparation
 
-`scripts/prepare_datasets.py` converts locally supplied or HuggingFace `datasets` records to the normalized `BenchmarkTask` JSONL shape. SWE-bench defaults to `princeton-nlp/SWE-bench_Verified`. Pass the official LongMemEval-S dataset identifier explicitly because dataset hosting names can change:
+`scripts/prepare_datasets.py` converts locally supplied or Hugging Face
+`datasets` records to normalized `BenchmarkTask` JSONL. SWE-bench defaults to
+`princeton-nlp/SWE-bench_Verified`; pass the official LongMemEval-S identifier
+explicitly because hosting names can change:
 
 ```bash
-python scripts/prepare_datasets.py --longmem-dataset <official-longmemeval-s-id>
+python3 scripts/prepare_datasets.py --longmem-dataset <official-longmemeval-s-id>
 ```
 
-No dataset download is required for the offline sample benchmark.
-`python3 scripts/prepare_ragtruth.py --limit 50 --split test` writes a deterministic 50-record QA slice from the official RAGTruth corpus repository. Live RAGTruth faithfulness results from this project are same-model judge estimates, not official corpus-label metrics.
+No download is required for the offline sample benchmark. The RAGTruth helper
+creates a deterministic QA slice:
+
+```bash
+python3 scripts/prepare_ragtruth.py --limit 50 --split test
+```
+
+## Development workflow
+
+Run deterministic gates before live or provider-specific work:
+
+```bash
+pnpm exec tsc --noEmit
+pnpm test
+pnpm exec tsx src/bench/runner.ts data/bench_sample.jsonl --dry-run
+pnpm exec changeset status
+```
+
+The dependency-ordered RDEF workflow is documented in
+[docs/development-workflow.md](docs/development-workflow.md), with reusable
+templates under [`templates/`](templates/). The current stage ledger is
+[docs/rdef/status.md](docs/rdef/status.md).
+
+## Repository map
+
+```text
+src/db/          SQLite schema, migrations, WAL persistence
+src/ingest/      deterministic extraction and local embeddings
+src/context/     ACL retrieval, RRF fusion, prompt compilation
+src/stream/      boundary-safe streaming de-aliasing
+src/proxy/       OpenAI-compatible HTTP proxy
+src/mcp/         stdio MCP tools
+src/bench/       deterministic and live benchmark runners
+tests/           SQLite-backed unit and adversarial tests
+paper/           LaTeX manuscript, DOCX, and publication figures
+docs/            workflow, guides, QA gates, and RDEF records
+templates/       ADR, benchmark, security, research, and release templates
+```
+
+## Limitations and future work
+
+- No live cross-vendor cache certification exists; current vendor proof is
+  mock-conformant and local prefix stability is not provider cache telemetry.
+- JSON Schema enums constrain supported structured fields but do not guarantee
+  semantic correctness, factual correctness, or valid free-text claims.
+- Short prose can have negative whole-prompt economics when schema and
+  vocabulary overhead exceed alias savings.
+- Hybrid RRF did not improve the recorded LongMemEval retrieval slice; BM25 and
+  RRF remain separately reported.
+- Future milestones include provider-aware Anthropic cache floors, native tool
+  parameter grounding, incremental repository synchronization, independent
+  judging, official RAGTruth scoring, and repository-level SWE-bench evaluation.
+
+## Acknowledgements
+
+This research preview was developed by **Justine Lupasi**. The project
+acknowledges [OpenAI ChatGPT](https://chatgpt.com/) for assisted drafting,
+review, and engineering discussion, and the local
+[Meta-Architect workflow](https://github.com/JustineDevs/alv-gcp) for RDEF
+planning, evidence tracking, and release-gate discipline. These tools are
+acknowledged as development assistance; the implementation, claims, and
+limitations remain the maintainer's responsibility.
+
+Project repository: [github.com/JustineDevs/alv-gcp](https://github.com/JustineDevs/alv-gcp).
 
 ## License
 
-ALV-GCP is released under the Apache License 2.0. See [LICENSE](LICENSE).
+ALV-GCP is released under the [Apache License 2.0](LICENSE).

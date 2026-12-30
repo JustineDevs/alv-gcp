@@ -31,7 +31,7 @@ describe('adversarial protocol audit', () => {
 
   it('keeps the serialized prefix append-only through 20 turns and invalidation', () => {
     const store = new AlvStore(':memory:');
-    const compiler = new ContextCompiler(store);
+    const compiler = new ContextCompiler(store, 6_000, 8);
     const prefixes: string[] = [];
     for (let turn = 1; turn <= 20; turn += 1) {
       const canonical = `identifier_${turn}_long`;
@@ -39,7 +39,7 @@ describe('adversarial protocol audit', () => {
       if (turn === 10) store.invalidateSymbol('identifier_1_long', turn);
       const active = store.getActiveSymbols().find(row => row.symbol_id === symbolId);
       if (!active) throw new Error('expected current symbol to remain active');
-      const repeated = Array.from({ length: 20 }, () => canonical).join(' ');
+      const repeated = Array.from({ length: turn === 1 ? 100 : 20 }, () => canonical).join(' ');
       prefixes.push(compiler.buildPromptPayload('stable-system', { activeSymbols: [active], contextSnippets: [repeated], allowedScopes: ['public'] }, repeated).prefix);
     }
     for (let turn = 1; turn < prefixes.length; turn += 1) expect(prefixes[turn]?.startsWith(prefixes[turn - 1] ?? '')).toBe(true);

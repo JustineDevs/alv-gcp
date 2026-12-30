@@ -5,13 +5,21 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 
 BASE = "https://raw.githubusercontent.com/ParticleMedia/RAGTruth/main/dataset"
 
 
+def verified_request(url: str) -> Request:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.netloc != "raw.githubusercontent.com" or not parsed.path.startswith("/ParticleMedia/RAGTruth/"):
+        raise ValueError(f"refusing non-pinned HTTPS dataset host: {url}")
+    return Request(url, headers={"User-Agent": "alv-gcp-dataset-preparer/0.1"})
+
+
 def read_jsonl(name: str) -> list[dict[str, object]]:
-    with urlopen(f"{BASE}/{name}", timeout=60) as response:
+    with urlopen(verified_request(f"{BASE}/{name}"), timeout=60) as response:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- URL is constrained to the pinned official host/path above.
         return [json.loads(line) for line in response.read().decode("utf-8").splitlines() if line.strip()]
 
 

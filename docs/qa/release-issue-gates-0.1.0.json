@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "releaseVersion": "0.1.0",
+  "releaseTag": "v0.1.0",
+  "previousVersion": null,
+  "scope": "ALV-GCP v0.1.0 experimental research preview; this is a release-scoped proof manifest, not a production certification.",
+  "passContract": {
+    "allIssuesMustPassProduction": true,
+    "passedMeans": "Implementation, verification, and production evidence must all be present. Exploratory, dry-run, mock, synthetic, and same-model judge results do not satisfy production evidence.",
+    "allIssuesMustHaveLabels": true
+  },
+  "issues": [
+    {
+      "number": 1,
+      "title": "ALV-GCP v0.1.0 research-preview release readiness",
+      "url": "https://github.com/JustineDevs/alv-gcp/issues/1",
+      "releaseVersion": "0.1.0",
+      "releaseTag": "v0.1.0",
+      "milestone": "v0.1.0",
+      "status": "pending",
+      "requiredProof": [
+        "Reconcile the intended commit and v0.1.0 tag before publication.",
+        "Complete the documented qualification and provider-evidence review.",
+        "Keep exploratory benchmark claims separate from production certification."
+      ],
+      "loopAction": "Complete the release checklist and obtain explicit maintainer approval before any publication or tag mutation.",
+      "proof": {
+        "implementationEvidence": [
+          "PROJECT_BRIEF.md",
+          "ROADMAP.md",
+          "PROTOCOL.md",
+          "CHANGELOG.md"
+        ],
+        "verificationEvidence": [
+          "pnpm exec tsc --noEmit",
+          "pnpm test",
+          "pnpm exec changeset status"
+        ],
+        "productionEvidence": [
+          "Pending: no production certification or provider-wide cache proof is claimed for this experimental preview."
+        ]
+      },
+      "labels": ["research-preview", "release-gate", "v0.1.0"]
+    }
+  ]
+}

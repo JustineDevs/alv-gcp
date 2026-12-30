@@ -1,0 +1,32 @@
+name: Provider conformance report
+description: Record a provider request-shape or cache-behavior conformance result.
+title: "[Provider]: "
+labels: [provider, evidence]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and model
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence_class
+    attributes:
+      label: Evidence class
+      options: [live, mock-conformance, unavailable]
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: Request shape and response observations
+      description: Include endpoint class, stream mode, schema behavior, usage fields, and cache telemetry.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Exact command and artifact path; redact credentials.
+    validations:
+      required: true

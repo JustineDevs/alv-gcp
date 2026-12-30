@@ -93,7 +93,7 @@ describe('ALV-GCP v0.2 retrieval guarantees', () => {
       const code = 'src/payments/verifySettlement.ts';
       const proseId = store.upsertSymbol(prose, 'NGRAM', extractor.tokenLength(prose), 1);
       const codeId = store.upsertSymbol(code, 'FILE', extractor.tokenLength(code), 1);
-      const repeated = Array.from({ length: 5 }, () => code).join(' ');
+      const repeated = Array.from({ length: 24 }, () => code).join(' ');
       const active = store.getActiveSymbols();
       const compiler = new ContextCompiler(store);
       const payload = compiler.buildPromptPayload('', { activeSymbols: active, contextSnippets: [`${prose}. ${repeated}`], allowedScopes: ['public'] }, prose);

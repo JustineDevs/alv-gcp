@@ -1,12 +1,14 @@
+# ALV-GCP v0.2 Implementation Specification
+
 Build a local-first, zero-LLM-write-path context engine and OpenAI-compatible HTTP proxy implementing ALV-GCP v0.2 in TypeScript (Node 22+, ESM, pnpm).
 
-STRICT ARCHITECTURAL CONSTRAINTS (FAIL-CLOSED):
+## Strict architectural constraints (fail-closed)
 1. ZERO LLM CALLS ON WRITE PATH: Never invoke an LLM to extract facts, summarize text, or build graphs. All ingestion must be 100% deterministic (AST, JSON schema, or regex/n-gram extraction).
 2. APPEND-ONLY KV-CACHE IMMUTABILITY: Rows in `symbols` MUST NEVER be deleted, reordered, or have `canonical` mutated. Only `valid_to` may be updated on invalidation, and the prompt dictionary header must always serialize in strictly ascending `symbol_id` order (`$S1`, `$S2`, ...) so LLM provider KV-caches stay hot.
 3. BOUNDARY-SAFE STREAMING DE-ALIASING: Never use naive `.replace()` on SSE chunks. Use the exact `StreamDeAliaser` state machine specified in Contract 4 so `$S1` never corrupts `$S12` across split TCP/SSE frames.
 4. EMBEDDED RETRIEVAL ONLY: Use `better-sqlite3`, built-in SQLite FTS5, and optional in-process `sqlite-vec`. No external graph/vector servers, Docker, cloud embedding calls, or LLM write-path calls. Quantized ONNX model files are prepared explicitly; runtime inference is local-only.
 
-PROJECT DIRECTORY STRUCTURE:
+## Project directory structure
 - package.json (dependencies: better-sqlite3, hono, @hono/node-server, tree-sitter, tree-sitter-typescript, tree-sitter-python, tiktoken, zod; devDependencies: typescript, vitest, @types/node, @types/better-sqlite3)
 - tsconfig.json (strict: true, target: ES2022, module: NodeNext)
 - src/
@@ -22,7 +24,7 @@ PROJECT DIRECTORY STRUCTURE:
 
 ---
 
-### CONTRACT 1: `src/db/schema.ts`
+## Contract 1: `src/db/schema.ts`
 Implement `AlvStore` wrapping `better-sqlite3` (WAL mode enabled):
 - Table `symbols`:
   `symbol_id INTEGER PRIMARY KEY AUTOINCREMENT`,
@@ -55,7 +57,7 @@ Connections MUST enable `PRAGMA journal_mode = WAL`, `PRAGMA foreign_keys = ON`,
 
 ---
 
-### CONTRACT 2: `src/ingest/extractor.ts`
+## Contract 2: `src/ingest/extractor.ts`
 Implement `DeterministicExtractor`:
 - Uses `tiktoken` (`cl100k_base`) to measure exact `token_len`. Only mint a symbol if `token_len >= 3` (never alias 1-2 token words, as `$S12` takes 2-3 tokens).
 - Extractors:
@@ -65,7 +67,7 @@ Implement `DeterministicExtractor`:
 
 ---
 
-### CONTRACT 3: `src/context/compiler.ts`
+## Contract 3: `src/context/compiler.ts`
 Implement `ContextCompiler`:
 - `retrieveSubgraph(query: string, limit = 25): { activeSymbols: SymbolRow[]; contextSnippets: string[] }`:
   - Current runtime is async: `retrieveSubgraph(query, { limit, allowedScopes })`; scope defaults to `['public']`.
@@ -79,7 +81,7 @@ Implement `ContextCompiler`:
 
 ---
 
-### CONTRACT 4: `src/stream/dealiaser.ts`
+## Contract 4: `src/stream/dealiaser.ts`
 Implement `StreamDeAliaser` using this exact prefix-buffered state machine:
 ```ts
 export class StreamDeAliaser {
