@@ -26,11 +26,13 @@ benchmark harness for deterministic agent context.
 - [Capabilities](#capabilities)
 - [Use cases](#use-cases)
 - [Benchmark evidence](#benchmark-evidence)
+- [Benchmark matrix](#benchmark-matrix)
 - [External benchmark harness](#external-benchmark-harness)
 - [Dataset preparation](#dataset-preparation)
 - [Development workflow](#development-workflow)
 - [Repository map](#repository-map)
 - [Limitations and future work](#limitations-and-future-work)
+- [Problems encountered and solutions](#problems-encountered-and-solutions)
 - [Acknowledgements](#acknowledgements)
 - [License](#license)
 
@@ -164,6 +166,25 @@ telemetry to `results/industry_benchmark_raw.csv` and
 `results/industry_summary.csv`, including a 25-worker deterministic WAL and
 streaming stress check.
 
+## Benchmark matrix
+
+The matrix below is the current evidence boundary. Every row names its mode,
+sample size, model/evaluator, and what the number does—and does not—measure.
+
+| Suite / slice | Mode(s) | n | Verified result | Evidence boundary |
+| :--- | :--- | ---: | :--- | :--- |
+| Sample fixture | `alv_gcp_full` | 1 fixture | 0 write-path LLM tokens; -16.19% whole-prompt savings; 100.00% local prefix stability | Deterministic smoke telemetry, not QA accuracy |
+| LongMemEval-S live ablation | `sqlite_fts5` | 100 | 23.00% same-model QA; 5,829.50 mean whole-prompt tokens | Local Gemma reader/judge; exploratory, not official |
+| LongMemEval-S live ablation | `alv_gcp_full` | 100 | 21.00% same-model QA; 6,056.99 mean whole-prompt tokens; 100.00% local prefix stability | No full-protocol QA gain shown on this slice |
+| LongMemEval-S live ablation | `alv_gcp_no_grammar` | 100 | 23.00% same-model QA; 5,962.00 mean whole-prompt tokens | Same-model judge; not causal evidence |
+| LongMemEval-S live ablation | `alv_gcp_mutable_prefix` | 100 | 22.00% same-model QA; 71.44% local prefix stability | Local serialization metric, not provider cache telemetry |
+| RAGTruth subset | `sqlite_fts5`, `alv_gcp_full`, `alv_gcp_no_grammar` | 50/mode | Full 0/50 and no-grammar 6/50 nonzero unsupported-claim estimates | Same-model judge; not official word-span scoring |
+| SWE-bench Verified issue-text subset | `sqlite_fts5`, `alv_gcp_full`, `alv_gcp_no_grammar` | 20/mode | 0.00%, 0.64%, and 0.64% mean context compression | Issue text only; no repository patch resolution |
+| Industry hard suite | `sqlite_fts5`, `alv_gcp` | 30 tasks | 2.90% vs. 10.65% mean deterministic context compression; 100% temporal checks; 0% fixture entity errors | Synthetic fixtures, not production workloads |
+
+Source tables and run identifiers are preserved in
+[EXTERNAL_BENCHMARK_REPORT.md](EXTERNAL_BENCHMARK_REPORT.md) and `results/`.
+
 <details>
 <summary>Recorded external benchmark interpretation</summary>
 
@@ -270,6 +291,22 @@ templates/       ADR, benchmark, security, research, and release templates
 - Future milestones include provider-aware Anthropic cache floors, native tool
   parameter grounding, incremental repository synchronization, independent
   judging, official RAGTruth scoring, and repository-level SWE-bench evaluation.
+
+## Problems encountered and solutions
+
+| Problem encountered | Solution implemented | Current status |
+| :--- | :--- | :--- |
+| LLM write-path cost and nondeterministic extraction | Tree-Sitter, JSON/schema walking, regex/n-gram extraction, and exact BPE accounting | Verified invariant: `write_path_llm_tokens = 0` |
+| Mutable symbol dictionaries invalidated prefixes | Monotonic `symbol_id`, persisted `is_aliased`, ascending serialization, and invalidation via `valid_to` only | 100.00% local prefix stability in append-only modes |
+| Negative alias economics on short prose | Exact break-even gate includes occurrences, alias cost, and definition-line overhead | Low-frequency candidates are rejected and never revised |
+| `$S1`/`$S12` split across SSE chunks | Prefix-buffered `StreamDeAliaser` plus independent content/tool channels | Adversarial split, punctuation, currency, adjacency, and EOF tests pass |
+| Hostile FTS5 punctuation and operators | Tokenize, remove boolean operators, quote terms, and bind parameters | Hostile query tests pass without FTS5 syntax errors |
+| Unauthorized or invalidated context entering prompts | ACL and `valid_to` filters execute inside SQLite before materialization | ACL isolation and temporal tests pass |
+| SQLite writer contention | WAL, `synchronous=NORMAL`, `busy_timeout=5000`, and transactional symbol writes | 25-worker stress path passes with zero recorded lock errors |
+| Cloud/local failover ambiguity | Official SDK clients, bounded timeouts, pre-first-byte fallback only, actionable dual-failure errors | Failover and outage tests pass |
+| Schema downgrade removing symbol grounding | Preserve `$S_n` grounding instructions when `json_schema` downgrades to `json_object` | Downgrade test verifies active alias text survives |
+| Benchmark metrics being mistaken for accuracy or cache hits | Every CSV carries `evaluation_mode`; reports separate retrieval, whole-prompt, QA, faithfulness, and provider telemetry | Evidence classes are labeled in reports and manuscript |
+| Stale release/security expectations | Added Changesets, release checklist, pinned CI actions, Semgrep/Gitleaks evidence, and project-scoped Trivy waiver | Release documentation is synchronized; Trivy is intentionally not installed |
 
 ## Acknowledgements
 
