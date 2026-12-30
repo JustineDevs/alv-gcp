@@ -1,2 +1,2 @@
-write_path_llm_tokens,raw_tokens,compressed_tokens,saved_pct,kv_cache_hit_pct
-0,194,109,43.81,100.00
+evaluation_mode,write_path_llm_tokens,raw_tokens,compressed_tokens,saved_pct,kv_cache_hit_pct
+dry-run-deterministic,0,105,122,-16.19,100.00

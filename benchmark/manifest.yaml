@@ -1,0 +1,42 @@
+version: 1
+project: alv-gcp
+purpose: external_claim_validation
+execution:
+  modes:
+    - dry-run-deterministic
+    - live-reader-llm
+  required_controls:
+    - pinned_dataset_revision
+    - pinned_model_and_tokenizer
+    - fixed_seed
+    - identical_reader_prompt
+    - isolated_ingestion_and_reader_cost
+benchmarks:
+  longmemeval:
+    source: https://github.com/xiaowu0162/LongMemEval
+    dataset_url: https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/resolve/main/longmemeval_s_cleaned.json
+    dataset_sha256: d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442
+    dataset_xet_hash: fe0747f5550e9fde473a53e420873d14df62a7f1500aa234b1d8758d57abe399
+    dataset_revision: 98d7416c24c778c2fee6e6f3006e7a073259d48f
+    official_size: 500
+    primary_metrics: [official_answer_accuracy_pct, answer_session_recall_pct, prompt_tokens, reader_latency_ms]
+  ragtruth:
+    source: https://github.com/ParticleMedia/RAGTruth
+    normalized_input: data/ragtruth.jsonl
+    primary_metrics: [hallucination_rate_pct, unsupported_span_rate_pct, hallucination_span_precision, hallucination_span_recall]
+  swebench_verified:
+    source: https://github.com/SWE-bench/SWE-bench
+    normalized_input: data/swe_50.jsonl
+    primary_metrics: [resolved_rate_pct, prompt_tokens, completion_tokens, wall_clock_seconds]
+    note: official_test_based_patch_evaluation_is_required_for_resolution_claims
+ablations:
+  - raw_context
+  - sqlite_fts5
+  - alv_gcp_full
+  - alv_gcp_no_grammar
+  - alv_gcp_no_aliasing
+  - alv_gcp_mutable_prefix
+integrity:
+  write_path_llm_tokens: 0
+  cache_metric_rule: report_provider_cache_hits_only_when_provider_telemetry_exists
+  dry_run_label: dry-run-deterministic

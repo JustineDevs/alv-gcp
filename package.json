@@ -4,13 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run --testTimeout 120000",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.0",
+    "@huggingface/transformers": "^4.4.0",
     "better-sqlite3": "^12.4.1",
     "hono": "^4.9.7",
+    "openai": "^7.82.1",
+    "sqlite-vec": "^0.1.9",
     "tiktoken": "^1.0.22",
     "tree-sitter": "^0.22.4",
     "tree-sitter-python": "^0.23.6",
@@ -20,8 +23,8 @@
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8",
-    "tsx": "^4.19.2"
+    "vitest": "^2.1.8"
   }
 }

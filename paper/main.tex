@@ -1,18 +1,22 @@
 \documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+\usepackage[margin=0.85in]{geometry}
 \usepackage{amsmath,amssymb,booktabs,hyperref}
-\title{Zero-Write-Tax Context: Deterministic Active Vocabulary Induction and Retrieval-Compiled Grammar Decoding for Hallucination-Free Agents}
-\author{ALV-GCP Project}
+\title{Zero-Write-Tax Context: Deterministic Active Vocabulary Induction and Retrieval-Compiled Grammar Decoding for Referentially Grounded Agents}
+\author{Justine Lupasi\\\url{https://github.com/JustineDevs/alv-gcp}}
 \date{\today}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-ALV-GCP is a local-first context protocol that replaces probabilistic memory-write calls with deterministic structural extraction, append-only lexical aliases, and retrieval-compiled output constraints. This skeleton defines the protocol and evaluation tables for reproducible SWE-bench Verified and LongMemEval-S experiments.
+ALV-GCP combines deterministic extraction, local SQLite retrieval, append-only aliases, and output constraints compiled from retrieved active symbols. Its write path uses 0 LLM tokens; append-only serialization measured 100.00% local prefix stability, versus 71.44% for a mutable-prefix ablation on the live stratified 100-task run and 7.65% in historical 500-task retrieval telemetry. A BPE break-even gate rejects low-frequency prose aliases, but does not guarantee whole-prompt savings: full ALV-GCP averaged 6,056.99 tokens versus 5,948.27 without aliasing on LongMemEval-S. In a 50-task local Gemma RAGTruth subset, same-model judging estimated 0.00% unsupported claims with grammar locking (0/50) and 12.00% without it (6/50). On LongMemEval-S, full-mode accuracy was 21%, 2 percentage points below SQLite FTS5 and no-grammar (23%); full and no-aliasing both scored 21%. These bounded results are exploratory signals, not general guarantees or official benchmark scores.
 \end{abstract}
 
 \section{Introduction}
-Long-horizon agents face a context-faithfulness versus compute-overhead trilemma. LLM-assisted memory writes add latency and token cost, and any extraction error becomes persisted state. ALV-GCP uses Tree-sitter AST parsing, deterministic JSON walking, and statistical n-grams backed by bi-temporal SQLite. Repeated domain identifiers are represented by append-only aliases $\$S_1,\$S_2,\ldots$ while a strict schema or CFG constrains generated references to retrieved symbols. The write path therefore has zero LLM tokens while preserving a stable prompt prefix.
+Long-horizon agents face a trade-off among context volume, memory-write cost, and grounded references. ALV-GCP uses Tree-sitter AST parsing, deterministic JSON walking, statistical n-grams, and bi-temporal SQLite instead of LLM-based memory writes. Its deterministic write path spends $C_{\\mathrm{write}}=0$ LLM tokens, and ascending symbol IDs preserve prior prefix bytes: the full mode measured 100.00\% local prefix stability. The mutable-prefix ablation measured 71.44\% on the live stratified 100-task LongMemEval run and 7.65\% in the historical 500-task retrieval ablation; these are local serialization measurements, not provider KV-cache telemetry.
+
+A cl100k\_base break-even gate admits an alias only when repeated occurrences repay its dictionary definition. Unit tests show low-frequency prose candidates are omitted, while repeated code paths can be admitted. The deterministic six-domain industry fixture reports 7.07\%--14.03\% mean runtime context compression for ALV-GCP. These synthetic results are not a repository-scale AST evaluation: the live SWE-bench subset contains issue text only, shows 0.64\% mean context compression, and has no patch-resolution or AST-recall score. Whole-prompt savings also remain unproven on prose; LongMemEval full mode averaged 6,056.99 tokens versus 5,948.27 in the no-aliasing mode because schema and instruction overhead remain.
+
+The grounding measurements are similarly bounded. On 50 local RAGTruth tasks, same-model Gemma judging estimated 0.00\% unsupported claims for full ALV-GCP (0/50) and 12.00\% without grammar locking (6/50); the SQLite baseline also scored 0/50. On the stratified 100-task LongMemEval-S slice, full ALV-GCP scored 21\% versus 23\% for SQLite FTS5 and no-grammar, while full and no-aliasing tied at 21\%. The results provide a referential-grounding signal on one subset and a 2-percentage-point QA accuracy cost in this quantized 12B setup; they do not establish general hallucination prevention or logical correctness.
 
 \section{Related Work}
 GraphRAG, LightRAG, Mem0, LangMem, Zep, and Graphiti organize long-context memory through graph construction or consolidation, often with an LLM write-path tax. Deterministic AST indexing removes probabilistic file omissions. Prompt-compression systems and adaptive vocabularies reduce subword fragmentation, while Outlines, Guidance, and LLGuidance compile schemas or grammars into decoding masks. ALV-GCP combines these directions by deriving the active grammar directly from the retrieved lexical-relational subgraph.
@@ -33,11 +37,29 @@ Let $P_t$ be the system prompt followed by the vocabulary table serialized in as
 and the protocol requires $K=1$ for the previously emitted prefix. New rows append after existing rows; invalid rows remain serialized.
 
 \subsection{Aliasing and grammar grounding}
-Eligible canonical strings are sorted by decreasing character length. A canonical $c$ receives alias $a_i=\$S_i$ only if $|c|>|a_i|$ and its cl100k token length is at least three. For retrieved active vocabulary $V_{active}$, structured output is constrained by
+Eligible canonical strings are sorted by decreasing character length. For candidate canonical $c_i$ with alias $a_i=\$S_i$, frequency $f_i$ in retrieved text and the query, and exact cl100k counts $T(\cdot)$, define
+\[
+  G_i = f_i(T(c_i)-T(a_i))-T(a_i\Vert\texttt{=}\Vert c_i\Vert\texttt{\\n}).
+\]
+An alias is admitted only when $G_i\ge 1$, $T(c_i)\ge 3$, and $|c_i|>|a_i|$. The first decision is persisted and frozen; it is never revisited after later context changes. Thus alias economics are evaluated once while the dictionary remains an append-only prefix. For retrieved active vocabulary $V_{active}$, structured output is constrained by
 \[
   \mathcal{E}(V_{active}) = \{\$S_i \mid s_i\in V_{active},\;\mathrm{valid\_to}(s_i)=\varnothing\}.
 \]
 The `referenced_symbols` JSON array has `enum = \mathcal{E}(V_{active})`, capped at 100 symbols. A CFG implementation uses the same terminal set. Streamed output is decoded by a prefix-buffered state machine that holds `$`, `$S`, and `$S<digits>` across chunk boundaries and flushes at `[DONE]`.
+
+\subsection{BM25 token-budget retrieval}
+Each conversation turn is stored as a separate searchable event edge. For query $q$, candidate turns are ordered by ascending SQLite FTS5 BM25 score (with edge ID as a deterministic tie-break). Let $t_i$ be the \texttt{cl100k\_base} token count of ranked snippet $i$, and let $b_i$ be the separator cost after the first selected snippet. The selected prefix length is the largest $k$ satisfying
+\[
+  \sum_{i=1}^{k} t_i + \sum_{i=2}^{k} b_i \le B, \qquad B=6000,
+\]
+with greedy traversal stopping before the first snippet that would exceed $B$. Thus the cap applies to retrieved history snippets, not to the vocabulary prefix, instructions, or query. Prefix serialization remains independent of retrieval and ordered by ascending symbol ID.
+
+\subsection{Scoped lexical-semantic routing}
+Each symbol and edge is stored with an ACL scope. FTS hits, vector hits, edge endpoints, and parent rollups are filtered by both ACL and temporal validity in SQLite before prompt construction. The optional semantic path embeds the query with a cached quantized local ONNX encoder and searches an in-process sqlite-vec table. If $r_b(e)$ and $r_v(e)$ are the lexical and vector ranks for edge $e$, the fused score is
+\[
+  RRF(e)=\frac{1}{60+r_b(e)}+\frac{1}{60+r_v(e)},
+\]
+where a missing rank contributes zero and stable edge ID resolves ties. The same greedy token budget is applied after fusion. Child edges may point to parent-section edges; only active, ACL-authorized parents are eligible for rollup.
 
 \section{Experimental Setup and Evaluation}
 The benchmark runner consumes normalized `BenchmarkTask` JSONL records and reports the exact CSV columns below.
@@ -47,9 +69,9 @@ The benchmark runner consumes normalized `BenchmarkTask` JSONL records and repor
 \caption{Primary deterministic benchmark output (`results/alv_gcp_benchmark.csv`).}
 \begin{tabular}{lrrrrr}
 \toprule
-write\_path\_llm\_tokens & raw\_tokens & compressed\_tokens & saved\_pct & kv\_cache\_hit\_pct \\
+evaluation\_mode & write\_path\_llm\_tokens & raw\_tokens & compressed\_tokens & saved\_pct & kv\_cache\_hit\_pct \\
 \midrule
-0 & 194 & 109 & 43.81 & 100.00 \\
+dry-run-deterministic & 0 & 105 & 122 & -16.19 & 100.00 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -57,18 +79,138 @@ write\_path\_llm\_tokens & raw\_tokens & compressed\_tokens & saved\_pct & kv\_c
 \begin{table}[h]
 \centering
 \caption{Four-way ablation output (`results/alv_gcp_ablation.csv`).}
-\begin{tabular}{lrrrrrr}
+\begin{tabular}{llrrrrrr}
 \toprule
-ablation & write\_path\_llm\_tokens & raw\_tokens & compressed\_tokens & saved\_pct & kv\_cache\_hit\_pct & grammar\_locked \\
+evaluation\_mode & ablation & write\_path\_llm\_tokens & raw\_tokens & compressed\_tokens & saved\_pct & kv\_cache\_hit\_pct & grammar\_locked \\
 \midrule
-alv\_gcp\_full & 0 & -- & -- & -- & -- & true \\
-alv\_gcp\_no\_grammar & 0 & -- & -- & -- & -- & false \\
-alv\_gcp\_no\_aliasing & 0 & -- & -- & -- & 0.00 & true \\
-alv\_gcp\_mutable\_prefix & 0 & -- & -- & -- & -- & true \\
+dry-run-deterministic & alv\_gcp\_full & 0 & 105 & 122 & -16.19 & 100.00 & true \\
+dry-run-deterministic & alv\_gcp\_no\_grammar & 0 & 105 & 60 & 42.86 & 100.00 & false \\
+dry-run-deterministic & alv\_gcp\_no\_aliasing & 0 & 105 & 286 & -172.38 & 100.00 & true \\
+dry-run-deterministic & alv\_gcp\_mutable\_prefix & 0 & 105 & 122 & -16.19 & 100.00 & true \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The ablation runner is offline and deterministic under `--dry-run --ablation`; generated values replace the placeholders in the table. Dataset preparation writes 50 SWE-bench Verified and 100 LongMemEval-S tasks when those official records are available.
+The ablation runner is offline and deterministic under `--dry-run --ablation`. Whole-prompt accounting includes a `cl100k_base` estimate for the serialized response schema: the fixture reports 105 raw versus 122 full-protocol tokens (-16.19%), while no-grammar is 60 tokens and no-aliasing is 286 tokens because its schema enumerates canonical names. This tiny fixture demonstrates schema overhead, not an accuracy benefit. Dataset preparation writes 50 SWE-bench Verified and 100 LongMemEval-S tasks when those official records are available.
+
+\begin{table}[h]
+\centering
+\caption{Historical v0.1 LongMemEval-S local retrieval telemetry (500 tasks per mode; model not called). Context cap $B=6000$ applies to retrieved-history snippets only.}
+\begin{tabular}{lrrrr}
+\toprule
+Mode & Context tokens & Context reduction (\%) & Prompt tokens & Session recall (\%) \\
+\midrule
+raw\_context & 106472.30 & 0.0000 & 106533.37 & 100.0000 \\
+sqlite\_fts5 & 5716.30 & 94.6305 & 5779.33 & 94.4467 \\
+alv\_gcp\_full & 5534.31 & 94.8015 & 6374.19 & 94.4467 \\
+alv\_gcp\_no\_aliasing & 5716.30 & 94.6305 & 6499.20 & 94.4467 \\
+\bottomrule
+\end{tabular}
+\end{table}
+The 94.8015\% figure is mean retrieved-context reduction, while full prompt reduction is 94.0161\%. Annotated answer-session recall is a retrieval diagnostic, not QA accuracy; this retrieval-only run makes no answer-accuracy or hallucination claim. Full and no-grammar share context selection. Mutable-prefix local stability was 7.6471\%, versus 100.0\% for append-only serialization; neither value is provider cache telemetry. Source: `results/longmemeval_s_pruned_2026_12_30/retrieval_summary.csv`.
+
+\begin{table}[h]
+\centering
+\caption{Local Gemma pilot on the first 20 official LongMemEval-S records ($n=20$ per mode). Reader and same-model judge: `gemma-4-12B-Q4\_0`; raw context skipped.}
+\begin{tabular}{lrrrrr}
+\toprule
+Mode & Accuracy & Correct / $n$ & Mean context tokens & Mean prompt tokens & Mean API prompt tokens \\
+\midrule
+sqlite\_fts5 & 80.00\% & 16 / 20 & 5794.40 & 5849.90 & 6418.90 \\
+alv\_gcp\_full & 80.00\% & 16 / 20 & 5608.00 & 6454.65 & 7262.35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+This is a historical 20-task pilot on the first 20 records, all `single-session-user`, with the same local Gemma model used as reader and judge. Both modes scored 16/20. It is superseded by the proportionately stratified 100-task run below and is not an official or independent LongMemEval score. Source: `results/longmemeval_local_gemma_20_verified/summary.csv`.
+
+
+\subsection{Live local-model ablations}
+All live runs used `gemma-4-12B-Q4\_0` through the local LM Studio endpoint at a configured 12,288-token context. LongMemEval answers and judgments were generated by the same model. Results are exploratory and are not independent or official benchmark scores.
+
+\begin{table}[h]
+\centering
+\caption{Stratified LongMemEval-S local Gemma evaluation ($n=100$ per mode; raw context excluded).}
+\begin{tabular}{lrrrrr}
+\toprule
+Mode & Correct / $n$ & Accuracy & Context tokens & Prompt tokens & Prefix stability \\
+\midrule
+sqlite\_fts5 & 23/100 & 23.00\% & 5766.19 & 5829.50 & NA \\
+alv\_gcp\_full & 21/100 & 21.00\% & 5629.89 & 6056.99 & 100.00\% \\
+alv\_gcp\_no\_grammar & 23/100 & 23.00\% & 5629.89 & 5962.00 & 100.00\% \\
+alv\_gcp\_no\_aliasing & 21/100 & 21.00\% & 5766.19 & 5948.27 & 100.00\% \\
+alv\_gcp\_mutable\_prefix & 22/100 & 22.00\% & 5629.89 & 6056.99 & 71.44\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+The full protocol scored 2 percentage points below SQLite FTS5 and no-grammar; full and no-aliasing tied. This sample therefore shows no QA improvement from aliasing or grammar locking. Mean answer-session recall was 32.05\% for each mode. Maximum estimated whole-prompt size was 6,388 tokens, below the configured 12,288-token context. Local prefix stability is a serialization diagnostic, not provider cache telemetry. Source: `results/longmemeval_gemma12b_stratified_100/summary.csv`.
+
+\begin{table}[h]
+\centering
+\caption{Live SWE-bench Verified issue-text subset ($n=20$ per mode; no patch execution or official harness).}
+\begin{tabular}{lrrrr}
+\toprule
+Mode & Rows & Context savings & Whole-prompt tokens & Unsupported labels \\
+\midrule
+sqlite\_fts5 & 20 & 0.00\% & 1419.65 & NA \\
+alv\_gcp\_full & 20 & 0.64\% & 1517.70 & NA \\
+alv\_gcp\_no\_grammar & 20 & 0.64\% & 1437.25 & NA \\
+\bottomrule
+\end{tabular}
+\end{table}
+These rows measure issue-text prompt behavior only. They do not establish patch quality, repository-source AST recall, or SWE-bench resolution rate; those require repository checkout, patch execution, and the official test harness. Whole-prompt change versus raw task text is negative because instructions and protocol structure are added.
+
+\begin{table}[h]
+\centering
+\caption{Live RAGTruth 50-task subset, judged by the same local Gemma reader model. Unsupported-claim estimates are not official word-span annotations.}
+\begin{tabular}{lrrrr}
+\toprule
+Mode & Tasks & Context savings & Prompt tokens & Mean unsupported claims \\
+\midrule
+sqlite\_fts5 & 50 & 0.00\% & 818.72 & 0.00\% \\
+alv\_gcp\_full & 50 & 1.15\% & 922.68 & 0.00\% \\
+alv\_gcp\_no\_grammar & 50 & 1.15\% & 840.00 & 12.00\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+The same-model judge assigned nonzero unsupported-claim estimates to 6/50 no-grammar outputs and 0/50 outputs in each other mode. SQLite FTS5 also received 0.00\%; this is not evidence that grammar locking alone caused a reduction. Independent annotation-based scoring is needed. Source: `results/external_ragtruth.csv`.
+
+\begin{table}[h]
+\centering
+\caption{Zero-API BM25-only versus BM25 + sqlite-vec RRF retrieval on the exact 100 LongMemEval-S task IDs used above.}
+\begin{tabular}{lrrrr}
+\toprule
+Routing mode & Tasks & Answer-session recall & Mean retrieved tokens & Retrieval latency (ms) \\
+\midrule
+bm25\_only & 100 & 96.85\% & 5694.16 & 9.848 \\
+bm25\_plus\_sqlite\_vec\_rrf & 100 & 95.22\% & 5749.47 & 13.753 \\
+\bottomrule
+\end{tabular}
+\end{table}
+The hybrid route decreased annotated answer-session recall by 1.63 percentage points and increased mean retrieval latency by 3.905 ms on this slice. The timing includes local query embedding but excludes ingestion and symbol embedding. No reader LLM was called. The local conceptual-synonym unit test establishes that vector-only retrieval can recover a lexical-zero neighbor; the benchmark does not show a recall win on this LongMemEval slice. Aggregate and per-task artifacts are `results/longmemeval_hybrid_retrieval_100.csv` and `results/longmemeval_hybrid_retrieval_100_tasks.csv`.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Deterministic generated multi-industry hard-suite summary (five synthetic tasks per domain; not production repository workloads).}
+\begin{tabular}{llrrrr}
+\toprule
+Industry & Mode & Tasks & Context compression & Temporal accuracy & Entity hallucination \\
+\midrule
+Software & sqlite\_fts5 & 5 & 3.04\% & 100.00\% & 0.00\% \\
+Software & alv\_gcp & 5 & 7.07\% & 100.00\% & 0.00\% \\
+Automation & sqlite\_fts5 & 5 & 2.91\% & 100.00\% & 0.00\% \\
+Automation & alv\_gcp & 5 & 8.20\% & 100.00\% & 0.00\% \\
+FinTech/Web3 & sqlite\_fts5 & 5 & 2.79\% & 100.00\% & 0.00\% \\
+FinTech/Web3 & alv\_gcp & 5 & 14.02\% & 100.00\% & 0.00\% \\
+Healthcare & sqlite\_fts5 & 5 & 2.77\% & 100.00\% & 0.00\% \\
+Healthcare & alv\_gcp & 5 & 13.43\% & 100.00\% & 0.00\% \\
+Legal & sqlite\_fts5 & 5 & 2.86\% & 100.00\% & 0.00\% \\
+Legal & alv\_gcp & 5 & 14.03\% & 100.00\% & 0.00\% \\
+E-Commerce & sqlite\_fts5 & 5 & 3.00\% & 100.00\% & 0.00\% \\
+E-Commerce & alv\_gcp & 5 & 7.14\% & 100.00\% & 0.00\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+Across the six synthetic groups, ALV-GCP averaged 10.65\% runtime context compression versus 2.90\% for SQLite FTS5. Temporal and entity values are deterministic generated-fixture checks, not model-generation results. The separate 25-worker stress check had zero errors and corrupted boundaries, with 8.47 ms p95 latency. Source: `results/industry_summary.csv`.
 
 \end{document}

@@ -1,0 +1,3 @@
+mode,task_count,answer_session_recall_pct,mean_retrieved_tokens,retrieval_latency_ms
+bm25_only,100,96.85,5694.16,9.848
+bm25_plus_sqlite_vec_rrf,100,95.22,5749.47,13.753

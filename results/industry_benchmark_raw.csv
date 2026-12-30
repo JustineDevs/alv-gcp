@@ -1,0 +1,121 @@
+evaluation_mode,industry,industry_short,task_id,mode,write_path_llm_tokens,runtime_compression_pct,kv_cache_hit_pct,temporal_accuracy_pct,entity_hallucination_pct,status
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-01,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-01,sqlite_fts5,0,3.125,100,100,0,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-01,llm_write_mem0_sim,699,27.976190476190478,0,80,20,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-01,alv_gcp,0,6.9940476190476195,100,100,0,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-02,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-02,sqlite_fts5,0,3.076923076923077,100,100,0,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-02,llm_write_mem0_sim,742,27.972027972027973,0,80,20,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-02,alv_gcp,0,6.853146853146853,100,100,0,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-03,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-03,sqlite_fts5,0,3.026315789473684,100,100,0,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-03,llm_write_mem0_sim,787,28.02631578947368,0,80,20,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-03,alv_gcp,0,7.5,100,100,0,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-04,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-04,sqlite_fts5,0,3.0037546933667083,100,100,0,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-04,llm_write_mem0_sim,826,28.035043804755944,0,80,20,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-04,alv_gcp,0,7.008760951188986,100,100,0,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-05,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-05,sqlite_fts5,0,2.965599051008304,100,100,0,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-05,llm_write_mem0_sim,870,27.995255041518384,0,80,20,PASS
+dry-run-deterministic,Software Engineering & DevOps,Software,software-hard-05,alv_gcp,0,6.998813760379596,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-06,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-06,sqlite_fts5,0,2.9646522234891677,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-06,llm_write_mem0_sim,904,28.05017103762828,0,80,20,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-06,alv_gcp,0,8.095781071835804,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-07,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-07,sqlite_fts5,0,2.9347826086956523,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-07,llm_write_mem0_sim,947,28.043478260869563,0,80,20,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-07,alv_gcp,0,8.369565217391305,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-08,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-08,sqlite_fts5,0,2.9106029106029108,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-08,llm_write_mem0_sim,989,27.96257796257796,0,80,20,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-08,alv_gcp,0,8.108108108108109,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-09,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-09,sqlite_fts5,0,2.888446215139442,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-09,llm_write_mem0_sim,1031,27.98804780876494,0,80,20,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-09,alv_gcp,0,8.266932270916334,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-10,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-10,sqlite_fts5,0,2.876318312559923,100,100,0,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-10,llm_write_mem0_sim,1070,27.996164908916587,0,80,20,PASS
+dry-run-deterministic,Workflow Automation & SaaS Integration,Automation,automation-hard-10,alv_gcp,0,8.149568552253115,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-11,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-11,sqlite_fts5,0,2.857142857142857,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-11,llm_write_mem0_sim,727,28.000000000000004,0,80,20,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-11,alv_gcp,0,14.714285714285714,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-12,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-12,sqlite_fts5,0,2.82258064516129,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-12,llm_write_mem0_sim,771,27.956989247311824,0,80,20,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-12,alv_gcp,0,13.844086021505376,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-13,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-13,sqlite_fts5,0,2.8205128205128207,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-13,llm_write_mem0_sim,807,27.94871794871795,0,80,20,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-13,alv_gcp,0,13.205128205128206,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-14,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-14,sqlite_fts5,0,2.7611044417767108,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-14,llm_write_mem0_sim,860,27.971188475390157,0,80,20,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-14,alv_gcp,0,13.805522208883552,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-15,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-15,sqlite_fts5,0,2.7027027027027026,100,100,0,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-15,llm_write_mem0_sim,915,28.040540540540544,0,80,20,PASS
+dry-run-deterministic,FinTech & Web3 / Smart Contracts,FinTech/Web3,fintech-web3-hard-15,alv_gcp,0,14.527027027027026,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-16,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-16,sqlite_fts5,0,2.828054298642534,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-16,llm_write_mem0_sim,911,28.054298642533936,0,80,20,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-16,alv_gcp,0,13.461538461538462,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-17,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-17,sqlite_fts5,0,2.8047464940668827,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-17,llm_write_mem0_sim,954,28.047464940668824,0,80,20,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-17,alv_gcp,0,13.052858683926646,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-18,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-18,sqlite_fts5,0,2.7522935779816518,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-18,llm_write_mem0_sim,1008,28.032619775739043,0,80,20,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-18,alv_gcp,0,13.65953109072375,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-19,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-19,sqlite_fts5,0,2.75049115913556,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-19,llm_write_mem0_sim,1045,27.996070726915523,0,80,20,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-19,alv_gcp,0,13.555992141453832,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-20,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-20,sqlite_fts5,0,2.725563909774436,100,100,0,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-20,llm_write_mem0_sim,1091,28.007518796992482,0,80,20,PASS
+dry-run-deterministic,Healthcare & Clinical Informatics,Healthcare,healthcare-hard-20,alv_gcp,0,13.439849624060152,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-21,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-21,sqlite_fts5,0,2.6761819803746656,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-21,llm_write_mem0_sim,1148,28.0107047279215,0,80,20,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-21,alv_gcp,0,14.183764495985725,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-22,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-22,sqlite_fts5,0,2.9629629629629632,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-22,llm_write_mem0_sim,702,28.000000000000004,0,80,20,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-22,alv_gcp,0,12.88888888888889,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-23,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-23,sqlite_fts5,0,2.9329608938547485,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-23,llm_write_mem0_sim,743,27.932960893854748,0,80,20,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-23,alv_gcp,0,14.385474860335195,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-24,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-24,sqlite_fts5,0,2.8683181225554106,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-24,llm_write_mem0_sim,794,28.03129074315515,0,80,20,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-24,alv_gcp,0,14.732724902216427,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-25,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-25,sqlite_fts5,0,2.86425902864259,100,100,0,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-25,llm_write_mem0_sim,830,28.019925280199253,0,80,20,PASS
+dry-run-deterministic,Legal, Compliance & Enterprise Governance,Legal,legal-hard-25,alv_gcp,0,13.947696139476962,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-26,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-26,sqlite_fts5,0,3.061224489795918,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-26,llm_write_mem0_sim,811,28.061224489795915,0,80,20,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-26,alv_gcp,0,7.142857142857142,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-27,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-27,sqlite_fts5,0,3.0193236714975846,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-27,llm_write_mem0_sim,855,28.019323671497588,0,80,20,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-27,alv_gcp,0,7.125603864734299,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-28,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-28,sqlite_fts5,0,2.995391705069124,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-28,llm_write_mem0_sim,895,27.99539170506912,0,80,20,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-28,alv_gcp,0,7.142857142857142,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-29,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-29,sqlite_fts5,0,2.973568281938326,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-29,llm_write_mem0_sim,935,27.973568281938327,0,80,20,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-29,alv_gcp,0,7.158590308370044,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-30,raw_context,0,0,0,57.14285714285714,42.857142857142854,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-30,sqlite_fts5,0,2.941176470588235,100,100,0,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-30,llm_write_mem0_sim,979,28.04621848739496,0,80,20,PASS
+dry-run-deterministic,E-Commerce & Supply Chain Operations,E-Commerce,e-commerce-hard-30,alv_gcp,0,7.142857142857142,100,100,0,PASS

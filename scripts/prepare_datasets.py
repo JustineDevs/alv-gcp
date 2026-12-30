@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Normalize SWE-bench Verified and LongMemEval-S into ALV-GCP BenchmarkTask JSONL.
+"""Normalize OSS benchmark records into ALV-GCP BenchmarkTask JSONL.
 
 The script uses the HuggingFace ``datasets`` package when available. Install it
 with ``python -m pip install datasets`` or provide local JSON/JSONL files with
@@ -74,18 +74,33 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--swe-source", help="local SWE-bench JSON/JSONL file")
     parser.add_argument("--longmem-source", help="local LongMemEval-S JSON/JSONL file")
+    parser.add_argument("--ragtruth-source", help="local RAGTruth JSON/JSONL file; source schema is preserved in metadata")
+    parser.add_argument("--skip-swe", action="store_true", help="do not prepare SWE-bench output")
+    parser.add_argument("--skip-longmem", action="store_true", help="do not prepare LongMemEval output")
     parser.add_argument("--swe-dataset", default="princeton-nlp/SWE-bench_Verified")
     parser.add_argument("--longmem-dataset", default=os.environ.get("ALV_LONGMEM_DATASET"), help="official LongMemEval-S HuggingFace dataset id; required unless --longmem-source is used")
     parser.add_argument("--split", default="test")
     parser.add_argument("--output-dir", default="data")
     args = parser.parse_args()
-    swe = load_records(args.swe_source, args.swe_dataset, args.split)
-    longmem = load_records(args.longmem_source, args.longmem_dataset, args.split)
     out = Path(args.output_dir)
-    swe_count = write_jsonl(out / "swe_50.jsonl", (normalize(r, i, "swe-bench-verified") for i, r in enumerate(swe)), 50)
-    longmem_count = write_jsonl(out / "longmem_100.jsonl", (normalize(r, i, "longmemeval-s") for i, r in enumerate(longmem)), 100)
-    print(f"wrote {swe_count} SWE-bench tasks to {out / 'swe_50.jsonl'}")
-    print(f"wrote {longmem_count} LongMemEval-S tasks to {out / 'longmem_100.jsonl'}")
+    swe_count = 0
+    longmem_count = 0
+    if not args.skip_swe:
+        swe = load_records(args.swe_source, args.swe_dataset, args.split)
+        swe_count = write_jsonl(out / "swe_50.jsonl", (normalize(r, i, "swe-bench-verified") for i, r in enumerate(swe)), 50)
+    if not args.skip_longmem:
+        longmem = load_records(args.longmem_source, args.longmem_dataset, args.split)
+        longmem_count = write_jsonl(out / "longmem_100.jsonl", (normalize(r, i, "longmemeval-s") for i, r in enumerate(longmem)), 100)
+    ragtruth_count = 0
+    if args.ragtruth_source:
+        ragtruth = read_local(Path(args.ragtruth_source))
+        ragtruth_count = write_jsonl(out / "ragtruth.jsonl", (normalize(r, i, "ragtruth") for i, r in enumerate(ragtruth)), None)
+    if not args.skip_swe:
+        print(f"wrote {swe_count} SWE-bench tasks to {out / 'swe_50.jsonl'}")
+    if not args.skip_longmem:
+        print(f"wrote {longmem_count} LongMemEval-S tasks to {out / 'longmem_100.jsonl'}")
+    if args.ragtruth_source:
+        print(f"wrote {ragtruth_count} RAGTruth records to {out / 'ragtruth.jsonl'}")
     return 0
 
 

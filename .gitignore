@@ -1,5 +1,14 @@
 node_modules/
+.env
 *.alv.db
+*.alv.db-wal
+*.alv.db-shm
+data/longmemeval_s_cleaned.json
+data/longmemeval_s_cleaned.json.download
+results/longmemeval/
+results/longmemeval_*/
 dist/
 __pycache__/
 *.pyc
+.venv/
+.ma

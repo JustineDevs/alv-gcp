@@ -11,6 +11,7 @@
   - Benchmark evaluation runner and telemetry exporter (`src/bench/runner.ts`).
 - **Out-of-Scope:**
   - External graph/vector servers (Neo4j, Pinecone, Weaviate, Qdrant, Redis).
+  - Network-backed embedding services. An in-process `sqlite-vec` index and cached, quantized ONNX embeddings are allowed when model files are explicitly prepared and runtime inference is local-only.
   - LLM-based write-path summarization, entity extraction, or memory consolidation.
   - Fine-tuning or modifying model tokenizer weights.
 
@@ -27,6 +28,7 @@
 5. **Boundary-Safe Streaming De-Aliasing:** All SSE / chunked model outputs MUST pass through the prefix-buffered `StreamDeAliaser` state machine (`src/stream/dealiaser.ts`) and call `.flush()` on `[DONE]`.
 6. **Retrieval-Compiled Output Grounding:** Structured responses and tool calls MUST inject dynamically compiled `enum` / CFG constraints derived strictly from `V_active` (`valid_to IS NULL` retrieved subgraph).
 7. **Single-File Portable State:** All database files (`.alv.db`) MUST enable `PRAGMA journal_mode = WAL;` and `PRAGMA foreign_keys = ON;`.
+8. **Embedded Semantic Retrieval (v0.2):** `sqlite-vec` may be loaded in-process; the quantized Transformers.js model must run with remote models disabled after explicit cache preparation. Semantic routing is zero-network and zero-LLM on ingestion and retrieval. FTS5 remains available as a deterministic fallback only when hybrid routing is disabled explicitly.
 
 ---
 
@@ -35,6 +37,7 @@
 - **NEVER** use naive `string.replace()` or global regex replacement on streaming SSE chunks (causes `$S1` to corrupt `$S12` across split TCP frames).
 - **NEVER** rewrite, sort alphabetically, or compact/re-index existing `symbol_id` values in `symbols`.
 - **NEVER** introduce Docker requirements, cloud database SDKs, or background daemon dependencies.
+- **NEVER** load embedding models from the network during normal ingestion or retrieval; use the explicit model preparation step.
 - **NEVER** use `npm` or `yarn`; use `pnpm` exclusively.
 - **NEVER** guess, invent, or silently assume missing requirements, upstream API payload shapes, or architectural edge cases—escalate via Section 7.
 
@@ -123,6 +126,12 @@ Before marking any task complete, you MUST run and pass all gates below:
 3. **Headless CLI Fallback:** If running in terminal-only CLI mode without GUI browser access, halt execution and print the `[ALV-GCP ESCALATION]` block to `stdout` for user input.
 
 ## 8. 100% Reliability Hard Locks (Closing the 15% Edge-Case Gap)
+
+## 9. ALV-GCP v0.2 Accepted Extension
+- Document ACL scopes are enforced in SQLite before snippets or symbols are materialized for prompts.
+- Optional local semantic retrieval uses in-process `sqlite-vec` plus cached, quantized ONNX embeddings and deterministic RRF with FTS5.
+- Event edges may link to an immutable parent section edge for context rollup. Parent and child ACL scopes are checked independently.
+- Alias admission is evaluated once per symbol in ascending `symbol_id`; the decision is persisted and never revised. This preserves byte-identical prefix extensions even when future turns would have made a rejected alias profitable.
 
 1. **Workspace Root Lock:** Before executing any file write or shell command, verify `pwd` ends with `/alv-gcp` (or the active project root). NEVER create files in parent directories (`/home/justine/Downloads/research`).
 2. **Verbatim Implementation Lock (`StreamDeAliaser`):** You MUST copy the exact character-by-character state machine for `StreamDeAliaser` from `SPEC.md` Contract 4 verbatim. You are strictly FORBIDDEN from refactoring it into `String.prototype.replace()`, `replaceAll()`, or lookbehind regexes.
