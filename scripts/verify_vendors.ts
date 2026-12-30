@@ -153,7 +153,7 @@ async function proveFaultPath(provider: string, mock: boolean): Promise<Proof> {
     await new Promise<void>((resolveListen, reject) => { upstream.once('error', reject); upstream.listen(0, '127.0.0.1', () => resolveListen()); });
     const address = upstream.address();
     assert(address !== null && typeof address !== 'string', 'Mock provider did not bind a TCP port.');
-    const previous = new Map<string, string | undefined>(['ALV_UPSTREAM_PROVIDER', 'FALLBACK_BASE_URL', 'ALV_STRICT_SCHEMA', 'ALV_ENABLE_LOCAL_FALLBACK', 'ALV_DB_PATH'].map(key => [key, process.env[key]]));
+    const previous = new Map<string, string | undefined>(['ALV_UPSTREAM_PROVIDER', 'FALLBACK_BASE_URL', 'ALV_STRICT_SCHEMA', 'ALV_ENABLE_LOCAL_FALLBACK', 'ALV_DB_PATH', 'ALV_HYBRID_ROUTING'].map(key => [key, process.env[key]]));
     let store: AlvStore | undefined;
     let lockDb: Database.Database | undefined;
     try {
@@ -162,6 +162,10 @@ async function proveFaultPath(provider: string, mock: boolean): Promise<Proof> {
       process.env.ALV_STRICT_SCHEMA = 'auto';
       process.env.ALV_ENABLE_LOCAL_FALLBACK = 'false';
       process.env.ALV_DB_PATH = tempDb;
+      // The mock proof is intentionally offline. Do not attempt to load the
+      // optional local Transformers model on CI runners where no model cache
+      // has been prepared; lexical FTS5 still exercises the proof path.
+      process.env.ALV_HYBRID_ROUTING = 'false';
       store = new AlvStore(tempDb);
       const app = createApp(store);
       const schemaResponse = await app.request('/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'mock-local', messages: [{ role: 'user', content: 'Return grounded JSON.' }], response_format: { type: 'json_schema', json_schema: { name: 'proof', strict: true, schema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'], additionalProperties: false } } } }) });
