@@ -20,5 +20,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Prepare local embedding model
+        run: pnpm exec tsx scripts/prepare_embedding_model.ts
       - run: pnpm exec tsx src/bench/runner.ts data/bench_sample.jsonl --dry-run --ablation
       - run: pnpm exec tsx src/bench/industry_runner.ts data/industry_hard_suite.jsonl --dry-run
