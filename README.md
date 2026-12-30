@@ -2,15 +2,16 @@
   <img src="./public/assets/banner.png" width="800" alt="ALV-GCP deterministic context pipeline">
 </div>
 
-# ALV-GCP
-
-[![v0.1.0 Protocol Preview](https://img.shields.io/badge/ALV--GCP-v0.1.0%20Protocol%20Preview-2563EB)](ROADMAP.md)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-0F172A.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-42%20passing-16A34A.svg)](tests/)
-
-**Active Lexical Vocabulary & Grammar-Locked Context Protocol** — a local-first
-TypeScript context engine, OpenAI-compatible proxy, MCP server, and reproducible
-benchmark harness for deterministic agent context.
+<div align="center">
+  <h1>ALV-GCP</h1>
+  <p>
+    <a href="ROADMAP.md"><img src="https://img.shields.io/badge/ALV--GCP-v0.1.0%20Protocol%20Preview-2563EB" alt="v0.1.0 Protocol Preview"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License--Apache--2.0-0F172A.svg" alt="Apache-2.0 license"></a>
+    <a href="tests/"><img src="https://img.shields.io/badge/tests-42%20passing-16A34A.svg" alt="42 tests passing"></a>
+  </p>
+  <p><strong>Active Lexical Vocabulary &amp; Grammar-Locked Context Protocol</strong><br>
+  A local-first TypeScript context engine, OpenAI-compatible proxy, MCP server, and reproducible benchmark harness for deterministic agent context.</p>
+</div>
 
 > [!IMPORTANT]
 > ALV-GCP is **ALV-GCP v0.1.0 — Experimental Research Preview.** Its results
