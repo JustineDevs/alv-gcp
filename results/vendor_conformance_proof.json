@@ -2,7 +2,7 @@
   "version": "0.2",
   "provider": "local",
   "mode": "mock-conform",
-  "generated_at": "2026-12-30T18:26:28.675Z",
+  "generated_at": "2026-12-30T18:29:17.650Z",
   "proofs": [
     {
       "id": "VP-01",
@@ -60,7 +60,7 @@
         "schema_400_downgraded": true,
         "clean_request_forwarded": true,
         "http_status": 200,
-        "latency_ms": 5.15
+        "latency_ms": 5.42
       }
     }
   ],

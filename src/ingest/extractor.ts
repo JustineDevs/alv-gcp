@@ -25,7 +25,12 @@ export class DeterministicExtractor {
     const tokenLen = this.tokenLength(value);
     if (tokenLen < 3) return undefined;
     const id = this.store.upsertSymbol(value, kind, tokenLen, seqId, aclScope);
-    this.store.upsertVector(id, await embedText(value));
+    // FTS5 is the documented deterministic fallback when hybrid routing is
+    // disabled. In that mode ingestion must remain fully offline and must not
+    // trigger an uncached Transformers model download on CI or local systems.
+    if (process.env.ALV_HYBRID_ROUTING !== 'false') {
+      this.store.upsertVector(id, await embedText(value));
+    }
     return id;
   }
   async extractCodeAst(filePath: string, sourceCode: string, seqId = Date.now(), aclScope?: string): Promise<ExtractionResult> {
