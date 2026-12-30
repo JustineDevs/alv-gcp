@@ -229,6 +229,22 @@ python3 scripts/run_longmemeval.py \
 report records the actual model used and distinguishes same-model judging from
 official or independent benchmark scores.
 
+### Google Colab live runs
+
+For GPU-backed live evaluation when a workstation cannot hold the reader model,
+use [`notebooks/alv_gcp_live_benchmark_colab.ipynb`](notebooks/alv_gcp_live_benchmark_colab.ipynb).
+The notebook clones this repository, installs the pinned `pnpm` toolchain,
+prepares the explicit local embedding cache, verifies an OpenAI-compatible
+`/v1/models` endpoint, and runs the real compact five-mode LongMemEval-S
+evaluation. It does not guess or download gated GGUF weights. Set `ALV_MODEL_PATH`
+only when a Colab-local `llama-server` and model file are already prepared, or
+point `UPSTREAM_BASE_URL` at another endpoint reachable from Colab.
+
+Colab cannot reach a model listening on a workstation's `127.0.0.1`; the reader
+must run inside Colab or behind an explicitly reachable endpoint. Preserve the
+generated `results/<run-id>/` directory before the runtime is reclaimed and
+record the model, context length, GPU, task slice, and same-model judge caveat.
+
 ## Dataset preparation
 
 `scripts/prepare_datasets.py` converts locally supplied or Hugging Face
